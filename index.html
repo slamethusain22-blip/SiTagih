@@ -284,11 +284,29 @@
             <span>Data Kepatuhan</span>
           </button>
 
-          <button onclick="switchView('realisasi')" data-nav="realisasi"
-                  class="nav-btn w-full flex items-center gap-3 px-5 py-3 text-blue-100 hover:bg-white/10 transition text-left">
-            <i data-lucide="trending-up" class="w-4 h-4 shrink-0"></i>
-            <span>Data Realisasi</span>
-          </button>
+          <!-- Menu Data Realisasi dengan Submenu STS & Data Realisasi SAMSAT -->
+          <div>
+            <button onclick="toggleRealisasiSubmenu()" data-nav="realisasi"
+                    class="nav-btn w-full flex items-center justify-between px-5 py-3 text-blue-100 hover:bg-white/10 transition text-left">
+              <span class="flex items-center gap-3">
+                <i data-lucide="trending-up" class="w-4 h-4 shrink-0"></i>
+                <span>Data Realisasi</span>
+              </span>
+              <i id="submenu-rl-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform"></i>
+            </button>
+            <div id="submenu-realisasi" class="hidden bg-black/20 py-1 space-y-0.5">
+              <button onclick="openRealisasiSub('sts')" data-subrl="sts"
+                      class="subrl-btn w-full flex items-center gap-2.5 pl-11 pr-4 py-2 text-[11px] text-blue-200 hover:text-white hover:bg-white/10 transition text-left">
+                <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0 text-emerald-400"></i>
+                <span>Realisasi STS (PKB &amp; BBNKB)</span>
+              </button>
+              <button onclick="openRealisasiSub('samsat')" data-subrl="samsat"
+                      class="subrl-btn w-full flex items-center gap-2.5 pl-11 pr-4 py-2 text-[11px] text-blue-200 hover:text-white hover:bg-white/10 transition text-left">
+                <i data-lucide="building-2" class="w-3.5 h-3.5 shrink-0 text-amber-400"></i>
+                <span>Data Realisasi SAMSAT</span>
+              </button>
+            </div>
+          </div>
 
           <button onclick="switchView('laporan')" data-nav="laporan"
                   class="nav-btn w-full flex items-center gap-3 px-5 py-3 text-blue-100 hover:bg-white/10 transition text-left">
@@ -962,8 +980,8 @@
                         <th class="px-3 py-2.5 text-right">Belum Penul</th>
                         <th class="px-3 py-2.5 text-right">Jml Obyek Lama</th>
                         <th class="px-3 py-2.5 text-right">Obyek Baru</th>
-                        <th class="px-3 py-2.5 text-right">Jumlah Obyek</th>
-                        <th class="px-3 py-2.5 text-right">Tingkat Kepatuhan</th>
+                        <th class="px-3 py-2.5 text-right">Jml Obyek</th>
+                        <th class="px-3 py-2.5 text-right">Kepatuhan</th>
                         <th class="px-3 py-2.5 text-center">Aksi</th>
                       </tr>
                     </thead>
@@ -973,8 +991,25 @@
               </div>
             </section>
 
-            <!-- ========== VIEW 7: DATA REALISASI (IMPOR PDF STS PKB & BBNKB) ========== -->
+            <!-- ========== VIEW 7: DATA REALISASI (IMPOR PDF STS & PENERIMAAN SAMSAT REKAP) ========== -->
             <section id="view-realisasi" class="view-section hidden space-y-5">
+              <!-- Bar Switch Sub-Tab Data Realisasi -->
+              <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button id="tab-rl-sts" onclick="switchRealisasiTab('sts')"
+                          class="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 bg-[#0E2A63] text-white transition">
+                    <i data-lucide="file-text" class="w-4 h-4"></i><span>Realisasi STS (PKB &amp; BBNKB)</span>
+                  </button>
+                  <button id="tab-rl-samsat" onclick="switchRealisasiTab('samsat')"
+                          class="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                    <i data-lucide="building-2" class="w-4 h-4"></i><span>Data Realisasi SAMSAT (PDF Rekap)</span>
+                  </button>
+                </div>
+                <span class="text-[11px] font-bold text-slate-500 px-2">Tahun Anggaran 2026</span>
+              </div>
+
+              <!-- SUB-PANEL 1: REALISASI STS -->
+              <div id="panel-rl-sts" class="space-y-5">
               <!-- Bar Impor PDF & Target Realisasi -->
               <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
                 <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1119,6 +1154,100 @@
                   </table>
                 </div>
               </div>
+              </div>
+
+              <!-- SUB-PANEL 2: PENERIMAAN SAMSAT REKAP (IMPOR PDF OTOMATIS — FORMAT ASLI PDF) -->
+              <div id="panel-rl-samsat" class="hidden space-y-5">
+                <!-- Bar Impor PDF SAMSAT Rekap -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <div class="flex items-center gap-2 text-sm font-extrabold text-[#0E2A63]">
+                      <i data-lucide="file-up" class="w-4 h-4 text-blue-600"></i>
+                      <span>Upload Otomatis PDF — Data Realisasi SAMSAT</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">Unggah file PDF seperti <span class="font-semibold">penerimaan-samsat-rekap-2026-*.pdf</span> — tabel di bawah mempertahankan format persis dokumen asli dan otomatis memperbarui seluruh angka saat file baru diunggah.</p>
+                    <div id="samsat-pdf-status" class="text-[11px] font-bold text-emerald-700 mt-1">Sumber aktif: penerimaan-samsat-rekap-2026-20261207-102811.pdf (Tahun 2026)</div>
+                  </div>
+                  <div class="shrink-0 flex items-center gap-2">
+                    <input id="inp-samsat-pdf" type="file" accept="application/pdf" class="hidden" onchange="handleUploadSamsatRekapPDF(event)" />
+                    <button onclick="document.getElementById('inp-samsat-pdf').click()"
+                            class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-2 shadow">
+                      <i data-lucide="upload" class="w-4 h-4"></i><span>Upload File PDF</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 4 Kartu KPI Penerimaan SAMSAT Rekap -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                  <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-slate-500">Realisasi PKB (<span class="sr-label-tahun">2026</span>)</span>
+                      <span id="sr-kpi-pkb-pct" class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-extrabold">94,11%</span>
+                    </div>
+                    <div id="sr-kpi-pkb" class="text-2xl font-extrabold text-blue-700 tabular-nums mt-1">Rp92,54 M</div>
+                    <div id="sr-kpi-pkb-target" class="text-[11px] text-slate-500 font-semibold tabular-nums mt-0.5">Target: Rp98.334.586.103</div>
+                  </div>
+                  <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-slate-500">Realisasi BBNKB (<span class="sr-label-tahun">2026</span>)</span>
+                      <span id="sr-kpi-bbnkb-pct" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">128,47%</span>
+                    </div>
+                    <div id="sr-kpi-bbnkb" class="text-2xl font-extrabold text-emerald-700 tabular-nums mt-1">Rp112,81 M</div>
+                    <div id="sr-kpi-bbnkb-target" class="text-[11px] text-slate-500 font-semibold tabular-nums mt-0.5">Target: Rp87.815.196.967</div>
+                  </div>
+                  <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                    <div class="text-xs font-bold text-slate-500">Total Penerimaan (PKB + BBNKB)</div>
+                    <div id="sr-kpi-total" class="text-2xl font-extrabold text-purple-700 tabular-nums mt-1">Rp205,36 M</div>
+                    <div id="sr-kpi-total-full" class="text-[11px] text-slate-500 font-semibold tabular-nums mt-0.5">Rp205.356.114.729</div>
+                  </div>
+                  <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                    <div class="text-xs font-bold text-slate-500">Capaian Gabungan vs Target</div>
+                    <div id="sr-kpi-capaian" class="text-2xl font-extrabold text-[#0E2A63] tabular-nums mt-1">110,32%</div>
+                    <div id="sr-kpi-target-gab" class="text-[11px] text-slate-500 font-semibold tabular-nums mt-0.5">Total Target: Rp186.149.783.070</div>
+                  </div>
+                </div>
+
+                <!-- Tabel Data Realisasi SAMSAT (Format Persis Dokumen PDF) -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                  <div class="panel-header-navy px-4 py-3 text-white font-bold text-sm flex items-center justify-between gap-2">
+                    <span>DATA REALISASI SAMSAT — BERDASARKAN KAB. / KOTA</span>
+                    <div class="flex gap-2">
+                      <button onclick="exportExcel('realisasi')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-[11px] font-bold">Excel</button>
+                      <button onclick="exportPDF('realisasi')" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-[11px] font-bold">PDF</button>
+                    </div>
+                  </div>
+                  <div class="px-4 pt-4 pb-2 text-center border-b border-slate-100">
+                    <div class="text-sm sm:text-base font-extrabold text-[#0E2A63] tracking-wide">DATA REALISASI SAMSAT</div>
+                    <div class="text-xs font-bold text-slate-600 tracking-wide">BERDASARKAN KAB. / KOTA</div>
+                  </div>
+                  <div class="overflow-x-auto p-3 sm:p-4">
+                    <table class="w-full text-xs sm:text-sm border-collapse border border-slate-300">
+                      <thead>
+                        <tr class="bg-[#0E2A63] text-white font-bold">
+                          <th rowspan="2" class="border border-slate-400 px-3 py-2 text-center w-12">No.</th>
+                          <th rowspan="2" class="border border-slate-400 px-3 py-2 text-left w-36">Bulan</th>
+                          <th colspan="4" id="sr-table-tahun-hdr" class="border border-slate-400 px-3 py-1.5 text-center text-amber-300 tracking-wider">2026</th>
+                        </tr>
+                        <tr class="bg-blue-50 text-[#0E2A63] font-extrabold">
+                          <th class="border border-slate-300 px-3 py-2 text-right">PKB</th>
+                          <th class="border border-slate-300 px-3 py-2 text-right w-20">%</th>
+                          <th class="border border-slate-300 px-3 py-2 text-right">BBNKB</th>
+                          <th class="border border-slate-300 px-3 py-2 text-right w-20">%</th>
+                        </tr>
+                      </thead>
+                      <tbody id="tbody-samsat-rekap" class="tabular-nums"></tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <!-- Grafik Capaian Kumulatif (%) PKB vs BBNKB -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                  <div class="panel-header-navy px-4 py-3 text-white font-bold text-sm">
+                    <span>Tren Capaian Kumulatif (%) Penerimaan SAMSAT — PKB vs BBNKB</span>
+                  </div>
+                  <div class="p-4 h-72 relative"><canvas id="chart-samsat-rekap"></canvas></div>
+                </div>
+              </div>
             </section>
 
             <!-- ========== VIEW 8: PUSAT LAPORAN PDF & EXCEL ========== -->
@@ -1239,7 +1368,7 @@
 <script>
 // ==================== KONFIGURASI UTAMA (BLOGGER + GAS) ====================
 const IS_PREVIEW = false; // Ubah ke false setelah menempel URL Web App Google Apps Script
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbzyzYQfINOE_Fu63A9STLWdtF-FLOA-KjRJvh4n5inc0Wm4w2zj8iGiEAKQEgS2JvprAA/exec';
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbx-KwVEChHwYXT4LXm8TR3fl9wdcFnedgym-F2ypgA6upJLBfrNziaOgDqTUxCsJhARsA/exec';
 
 if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -1393,6 +1522,27 @@ const INITIAL_REALISASI = [
   { id: 'RL-12', no: 12, tahun: '2026', bulan: 'Desember', pkbPokok: 0, pkbDenda: 0, bbnkbPokok: 0, bbnkbDenda: 0, totalBulanan: 0, kontribusi: 0, rasioDenda: 0, hariScan: 0 }
 ];
 
+const INITIAL_SAMSAT_REKAP = {
+  tahun: '2026',
+  targetPkb: 98334586103,
+  targetBbnkb: 87815196967,
+  sourceFile: 'penerimaan-samsat-rekap-2026-20261207-102811.pdf',
+  rows: [
+    { no: 1, bulan: 'Januari', pkb: 8000492623, sisaPkb: 90334093480, pctPkb: 8.14, bbnkb: 10918851320, sisaBbnkb: 76896345647, pctBbnkb: 12.43 },
+    { no: 2, bulan: 'Februari', pkb: 7487781708, sisaPkb: 82846311772, pctPkb: 15.75, bbnkb: 9118338923, sisaBbnkb: 67778006724, pctBbnkb: 22.82 },
+    { no: 3, bulan: 'Maret', pkb: 6782666059, sisaPkb: 76063645713, pctPkb: 22.65, bbnkb: 6156336000, sisaBbnkb: 61621670724, pctBbnkb: 29.83 },
+    { no: 4, bulan: 'April', pkb: 8311776971, sisaPkb: 67751868742, pctPkb: 31.10, bbnkb: 11424637800, sisaBbnkb: 50197032924, pctBbnkb: 42.84 },
+    { no: 5, bulan: 'Mei', pkb: 7263014953, sisaPkb: 60488853789, pctPkb: 38.49, bbnkb: 9157190000, sisaBbnkb: 41039842924, pctBbnkb: 53.27 },
+    { no: 6, bulan: 'Juni', pkb: 9887170230, sisaPkb: 50601683559, pctPkb: 48.54, bbnkb: 13023237075, sisaBbnkb: 28016605849, pctBbnkb: 68.10 },
+    { no: 7, bulan: 'Juli', pkb: 8479981062, sisaPkb: 42121702497, pctPkb: 57.16, bbnkb: 12432698250, sisaBbnkb: 15583907599, pctBbnkb: 82.25 },
+    { no: 8, bulan: 'Agustus', pkb: 10677200569, sisaPkb: 31444501928, pctPkb: 68.02, bbnkb: 9314971583, sisaBbnkb: 6268936016, pctBbnkb: 92.86 },
+    { no: 9, bulan: 'September', pkb: 8117757896, sisaPkb: 23326744032, pctPkb: 76.28, bbnkb: 11048532694, sisaBbnkb: -4779596678, pctBbnkb: 105.44 },
+    { no: 10, bulan: 'Oktober', pkb: 7983376303, sisaPkb: 15343367729, pctPkb: 84.40, bbnkb: 9579486641, sisaBbnkb: -14359083319, pctBbnkb: 116.35 },
+    { no: 11, bulan: 'November', pkb: 8099049704, sisaPkb: 7244318025, pctPkb: 92.63, bbnkb: 9401865000, sisaBbnkb: -23760948319, pctBbnkb: 127.06 },
+    { no: 12, bulan: 'Desember', pkb: 1452251365, sisaPkb: 5792066660, pctPkb: 94.11, bbnkb: 1237450000, sisaBbnkb: -24998398319, pctBbnkb: 128.47 }
+  ]
+};
+
 // ==================== STATE APLIKASI ====================
 const state = {
   kategori: buildInitialKategori(),
@@ -1400,6 +1550,7 @@ const state = {
   kepatuhan: JSON.parse(JSON.stringify(INITIAL_KEPATUHAN)),
   manualTotalKepatuhan: '',
   realisasi: JSON.parse(JSON.stringify(INITIAL_REALISASI)),
+  samsatRekap: JSON.parse(JSON.stringify(INITIAL_SAMSAT_REKAP)),
   targetRealisasi: 225000000000,
   realisasiSourceFile: 'Rekapitulasi_Pendapatan_STS_PKB_BBNKB_2026.pdf',
   alerts: [
@@ -1417,13 +1568,17 @@ let currentUser = null;
 let currentView = 'ringkasan';
 let activeDataJenis = 'Roda 2';
 let activeDataTab = 'kategori';
+let activeRealisasiTab = 'sts';
 let wilayahChartMetric = 'unit';
 let rankSortBy = 'total';
 let charts = {};
 
 // ==================== HELPER FORMAT & TOAST ====================
 function fmtInt(n) { return Math.round(Number(n) || 0).toLocaleString('id-ID'); }
-function fmtRp(n) { return 'Rp' + Math.round(Number(n) || 0).toLocaleString('id-ID'); }
+function fmtRp(n) {
+  const num = Math.round(Number(n) || 0);
+  return (num < 0 ? '-Rp' : 'Rp') + Math.abs(num).toLocaleString('id-ID');
+}
 function fmtShortRp(n) {
   const v = Number(n) || 0;
   if (v >= 1e12) return 'Rp' + (v / 1e12).toFixed(2).replace('.', ',') + ' T';
@@ -1466,11 +1621,47 @@ function saveLocalState() {
       kepatuhan: state.kepatuhan,
       manualTotalKepatuhan: state.manualTotalKepatuhan,
       realisasi: state.realisasi,
+      samsatRekap: state.samsatRekap,
       targetRealisasi: state.targetRealisasi,
       realisasiSourceFile: state.realisasiSourceFile,
       alerts: state.alerts
     }));
   } catch (e) {}
+}
+
+/**
+ * Memastikan data Roda 2 & Roda 4 selalu tersedia (mencegah Roda 4 = 0
+ * apabila data dimuat dari penyimpanan/sheet lama tanpa kolom Jenis_Kendaraan).
+ */
+function ensureRoda2AndRoda4Data() {
+  const hasKatR4 = state.kategori.some(r => r.jenis === 'Roda 4');
+  if (!hasKatR4 && state.kategori.length > 0) {
+    const splitKat = [];
+    state.kategori.forEach((r, idx) => {
+      const r2U = Math.round((Number(r.unit) || 0) * 0.78), r4U = (Number(r.unit) || 0) - r2U;
+      const r2P = Math.round((Number(r.pokok) || 0) * 0.42), r4P = (Number(r.pokok) || 0) - r2P;
+      const r2D = Math.round((Number(r.denda) || 0) * 0.42), r4D = (Number(r.denda) || 0) - r2D;
+      splitKat.push({ ...r, id: `KAT-R2-${idx + 1}`, jenis: 'Roda 2', unit: r2U, pokok: r2P, denda: r2D, total: r2P + r2D });
+      splitKat.push({ ...r, id: `KAT-R4-${idx + 1}`, jenis: 'Roda 4', unit: r4U, pokok: r4P, denda: r4D, total: r4P + r4D });
+    });
+    state.kategori = splitKat;
+  }
+
+  const hasKecR4 = state.kecamatan.some(r => r.jenis === 'Roda 4');
+  if (!hasKecR4 && state.kecamatan.length > 0) {
+    const splitKec = [];
+    state.kecamatan.forEach((r, idx) => {
+      const r2Ru = Math.round((Number(r.r_u) || 0) * 0.78), r4Ru = (Number(r.r_u) || 0) - r2Ru;
+      const r2Rrp = Math.round((Number(r.r_rp) || 0) * 0.42), r4Rrp = (Number(r.r_rp) || 0) - r2Rrp;
+      const r2Su = Math.round((Number(r.s_u) || 0) * 0.78), r4Su = (Number(r.s_u) || 0) - r2Su;
+      const r2Srp = Math.round((Number(r.s_rp) || 0) * 0.42), r4Srp = (Number(r.s_rp) || 0) - r2Srp;
+      const r2Bu = Math.round((Number(r.b_u) || 0) * 0.78), r4Bu = (Number(r.b_u) || 0) - r2Bu;
+      const r2Brp = Math.round((Number(r.b_rp) || 0) * 0.42), r4Brp = (Number(r.b_rp) || 0) - r2Brp;
+      splitKec.push({ ...r, id: `KEC-R2-${idx + 1}`, jenis: 'Roda 2', r_u: r2Ru, r_rp: r2Rrp, s_u: r2Su, s_rp: r2Srp, b_u: r2Bu, b_rp: r2Brp, t_u: r2Ru + r2Su + r2Bu, t_rp: r2Rrp + r2Srp + r2Brp });
+      splitKec.push({ ...r, id: `KEC-R4-${idx + 1}`, jenis: 'Roda 4', r_u: r4Ru, r_rp: r4Rrp, s_u: r4Su, s_rp: r4Srp, b_u: r4Bu, b_rp: r4Brp, t_u: r4Ru + r4Su + r4Bu, t_rp: r4Rrp + r4Srp + r4Brp });
+    });
+    state.kecamatan = splitKec;
+  }
 }
 
 function loadLocalState() {
@@ -1483,9 +1674,11 @@ function loadLocalState() {
     if (Array.isArray(s.kepatuhan) && s.kepatuhan.length) state.kepatuhan = s.kepatuhan;
     if (s.manualTotalKepatuhan !== undefined) state.manualTotalKepatuhan = s.manualTotalKepatuhan;
     if (Array.isArray(s.realisasi) && s.realisasi.length) state.realisasi = s.realisasi;
+    if (s.samsatRekap && Array.isArray(s.samsatRekap.rows) && s.samsatRekap.rows.length) state.samsatRekap = s.samsatRekap;
     if (s.targetRealisasi) state.targetRealisasi = Number(s.targetRealisasi);
     if (s.realisasiSourceFile) state.realisasiSourceFile = s.realisasiSourceFile;
     if (Array.isArray(s.alerts) && s.alerts.length) state.alerts = s.alerts;
+    ensureRoda2AndRoda4Data();
   } catch (e) {}
 }
 
@@ -1496,6 +1689,7 @@ function resetLocalStorageData() {
   state.kepatuhan = JSON.parse(JSON.stringify(INITIAL_KEPATUHAN));
   state.manualTotalKepatuhan = '';
   state.realisasi = JSON.parse(JSON.stringify(INITIAL_REALISASI));
+  state.samsatRekap = JSON.parse(JSON.stringify(INITIAL_SAMSAT_REKAP));
   state.targetRealisasi = 225000000000;
   populateCutoffDropdown();
   renderAll();
@@ -1572,9 +1766,11 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
         if (Array.isArray(res.data.kepatuhan) && res.data.kepatuhan.length) state.kepatuhan = res.data.kepatuhan;
         if (res.data.manualTotalKepatuhan !== undefined) state.manualTotalKepatuhan = res.data.manualTotalKepatuhan;
         if (Array.isArray(res.data.realisasi) && res.data.realisasi.length) state.realisasi = res.data.realisasi;
+        if (res.data.samsatRekap && Array.isArray(res.data.samsatRekap.rows) && res.data.samsatRekap.rows.length) state.samsatRekap = res.data.samsatRekap;
         if (res.data.targetRealisasi > 0) state.targetRealisasi = Number(res.data.targetRealisasi);
         if (Array.isArray(res.data.alerts) && res.data.alerts.length) state.alerts = res.data.alerts;
         if (Array.isArray(res.data.users) && res.data.users.length) state.users = res.data.users;
+        ensureRoda2AndRoda4Data();
       }
       enterDashboard();
     }
@@ -1628,6 +1824,20 @@ function openDataJenis(jenis) {
     b.classList.toggle('text-white', b.dataset.subnav === jenis);
   });
   switchView('data');
+}
+
+function toggleRealisasiSubmenu() {
+  const sub = document.getElementById('submenu-realisasi');
+  const chev = document.getElementById('submenu-rl-chevron');
+  if (sub) sub.classList.toggle('hidden');
+  if (chev) chev.classList.toggle('rotate-180');
+}
+
+function openRealisasiSub(tab) {
+  const sub = document.getElementById('submenu-realisasi');
+  if (sub && sub.classList.contains('hidden')) toggleRealisasiSubmenu();
+  switchRealisasiTab(tab);
+  if (currentView !== 'realisasi') switchView('realisasi');
 }
 
 function switchView(view) {
@@ -1833,9 +2043,17 @@ function switchDataTab(tab) {
 }
 
 function renderDataView() {
+  ensureRoda2AndRoda4Data();
   document.querySelectorAll('.label-jenis-aktif').forEach(el => el.textContent = activeDataJenis);
   document.getElementById('btn-jenis-r2').className = activeDataJenis === 'Roda 2' ? 'px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 bg-[#0E2A63] text-white' : 'px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 bg-slate-100 text-slate-700';
   document.getElementById('btn-jenis-r4').className = activeDataJenis === 'Roda 4' ? 'px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 bg-[#0E2A63] text-white' : 'px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 bg-slate-100 text-slate-700';
+
+  if (!document.getElementById('inp-kat-id').value) {
+    document.getElementById('form-kat-title').textContent = `Tambah / Edit Data Kategori Tunggakan (${activeDataJenis})`;
+  }
+  if (!document.getElementById('inp-kec-id').value) {
+    document.getElementById('form-kec-title').textContent = `Tambah / Edit Data Kecamatan (${activeDataJenis})`;
+  }
 
   const { tanggal, wilayah } = getActiveFilters();
   const katRows = state.kategori.filter(r => normalizeTanggal(r.tanggal) === tanggal && (r.jenis || 'Roda 2') === activeDataJenis && (wilayah === 'ALL' || r.wilayah === wilayah));
@@ -1947,6 +2165,8 @@ function editKecRow(id) {
 function resetKecForm() {
   document.getElementById('form-crud-kec').reset();
   document.getElementById('inp-kec-id').value = '';
+  document.getElementById('inp-kec-tgl').value = getActiveFilters().tanggal;
+  document.getElementById('form-kec-title').textContent = `Tambah / Edit Data Kecamatan (${activeDataJenis})`;
   document.getElementById('btn-cancel-kec').classList.add('hidden');
 }
 
@@ -2447,7 +2667,24 @@ function deleteKpRow(id) {
   });
 }
 
-// ==================== DATA REALISASI (IMPOR PDF STS PKB & BBNKB) ====================
+// ==================== DATA REALISASI (IMPOR PDF STS & PENERIMAAN SAMSAT REKAP) ====================
+function switchRealisasiTab(tab) {
+  activeRealisasiTab = tab;
+  document.getElementById('tab-rl-sts').className = tab === 'sts'
+    ? 'px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 bg-[#0E2A63] text-white transition'
+    : 'px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+  document.getElementById('tab-rl-samsat').className = tab === 'samsat'
+    ? 'px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 bg-[#0E2A63] text-white transition'
+    : 'px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+  document.querySelectorAll('.subrl-btn').forEach(b => {
+    b.classList.toggle('bg-white/15', b.dataset.subrl === tab);
+    b.classList.toggle('text-white', b.dataset.subrl === tab);
+  });
+  document.getElementById('panel-rl-sts').classList.toggle('hidden', tab !== 'sts');
+  document.getElementById('panel-rl-samsat').classList.toggle('hidden', tab !== 'samsat');
+  if (currentView === 'realisasi') renderRealisasiView();
+}
+
 function recalcRealisasiMetrics() {
   const grand = state.realisasi.reduce((a, b) => a + b.pkbPokok + b.pkbDenda + b.bbnkbPokok + b.bbnkbDenda, 0);
   state.realisasi.forEach(r => {
@@ -2458,6 +2695,10 @@ function recalcRealisasiMetrics() {
 }
 
 function renderRealisasiView() {
+  if (activeRealisasiTab === 'samsat') {
+    renderSamsatRekapView();
+    return;
+  }
   recalcRealisasiMetrics();
   const rows = state.realisasi;
   const totPkb = rows.reduce((a, b) => a + b.pkbPokok, 0);
@@ -2537,6 +2778,248 @@ function renderRealisasiView() {
       <td class="px-3 py-3 text-center">${totScan}</td>
       <td></td>
     </tr>`;
+}
+
+function renderSamsatRekapView() {
+  const sr = state.samsatRekap || INITIAL_SAMSAT_REKAP;
+  const rows = sr.rows || [];
+  const tahun = sr.tahun || '2026';
+  const totPkb = rows.reduce((a, b) => a + (Number(b.pkb) || 0), 0);
+  const totBbnkb = rows.reduce((a, b) => a + (Number(b.bbnkb) || 0), 0);
+  const grandTotal = totPkb + totBbnkb;
+  const targetPkb = Number(sr.targetPkb) || 0;
+  const targetBbnkb = Number(sr.targetBbnkb) || 0;
+  const totalTarget = targetPkb + targetBbnkb;
+  const lastRow = rows[rows.length - 1];
+  const pctPkb = targetPkb > 0 ? (totPkb / targetPkb) * 100 : (lastRow ? Number(lastRow.pctPkb) : 0);
+  const pctBbnkb = targetBbnkb > 0 ? (totBbnkb / targetBbnkb) * 100 : (lastRow ? Number(lastRow.pctBbnkb) : 0);
+  const pctGab = totalTarget > 0 ? (grandTotal / totalTarget) * 100 : 0;
+
+  const statusEl = document.getElementById('samsat-pdf-status');
+  if (statusEl && sr.sourceFile) {
+    statusEl.textContent = `Sumber aktif: ${sr.sourceFile} (Tahun ${tahun})`;
+  }
+  const hdrThn = document.getElementById('sr-table-tahun-hdr');
+  if (hdrThn) hdrThn.textContent = tahun;
+  document.querySelectorAll('.sr-label-tahun').forEach(el => { el.textContent = tahun; });
+
+  document.getElementById('sr-kpi-pkb').textContent = fmtShortRp(totPkb);
+  document.getElementById('sr-kpi-pkb-pct').textContent = pctPkb.toFixed(2).replace('.', ',') + '%';
+  document.getElementById('sr-kpi-pkb-target').textContent = 'Target: ' + fmtRp(targetPkb);
+  document.getElementById('sr-kpi-bbnkb').textContent = fmtShortRp(totBbnkb);
+  document.getElementById('sr-kpi-bbnkb-pct').textContent = pctBbnkb.toFixed(2).replace('.', ',') + '%';
+  document.getElementById('sr-kpi-bbnkb-target').textContent = 'Target: ' + fmtRp(targetBbnkb);
+  document.getElementById('sr-kpi-total').textContent = fmtShortRp(grandTotal);
+  document.getElementById('sr-kpi-total-full').textContent = fmtRp(grandTotal);
+  document.getElementById('sr-kpi-capaian').textContent = pctGab.toFixed(2).replace('.', ',') + '%';
+  document.getElementById('sr-kpi-target-gab').textContent = 'Total Target: ' + fmtRp(totalTarget);
+
+  destroyChart('srChart');
+  charts.srChart = new Chart(document.getElementById('chart-samsat-rekap'), {
+    type: 'line',
+    data: {
+      labels: rows.map(r => r.bulan.slice(0, 3)),
+      datasets: [
+        { label: 'Capaian PKB (%)', data: rows.map(r => Number(r.pctPkb) || 0), borderColor: '#0D6EFD', backgroundColor: 'rgba(13,110,253,0.12)', fill: true, tension: 0.3, borderWidth: 2.5, pointRadius: 4 },
+        { label: 'Capaian BBNKB (%)', data: rows.map(r => Number(r.pctBbnkb) || 0), borderColor: '#1EA358', backgroundColor: 'rgba(30,163,88,0.12)', fill: true, tension: 0.3, borderWidth: 2.5, pointRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        datalabels: { align: 'top', font: { size: 9, weight: 'bold' }, formatter: v => v.toFixed(1) + '%' }
+      },
+      scales: { y: { beginAtZero: true, ticks: { callback: v => v + '%' } } }
+    }
+  });
+
+  // Format angka persis seperti file PDF (tanpa "Rp", pakai titik ribuan & koma desimal)
+  const fmtPdfNum = n => {
+    const num = Math.round(Number(n) || 0);
+    return (num < 0 ? '-' : '') + Math.abs(num).toLocaleString('id-ID');
+  };
+  const fmtPdfPct = n => {
+    const num = Number(n) || 0;
+    return parseFloat(num.toFixed(2)).toString().replace('.', ',');
+  };
+
+  const tbody = document.getElementById('tbody-samsat-rekap');
+  // Baris 0: Target Awal (persis baris pertama di PDF)
+  let html = `<tr class="bg-amber-50/70 font-extrabold text-slate-900">
+    <td class="border border-slate-300 px-3 py-2 text-center"></td>
+    <td class="border border-slate-300 px-3 py-2"></td>
+    <td class="border border-slate-300 px-3 py-2 text-right">${fmtPdfNum(targetPkb)}</td>
+    <td class="border border-slate-300 px-3 py-2 text-right"></td>
+    <td class="border border-slate-300 px-3 py-2 text-right">${fmtPdfNum(targetBbnkb)}</td>
+    <td class="border border-slate-300 px-3 py-2 text-right"></td>
+  </tr>`;
+
+  rows.forEach((r, idx) => {
+    // Baris Realisasi Bulanan
+    html += `<tr class="bg-white hover:bg-blue-50/40">
+      <td class="border border-slate-300 px-3 py-2 text-center font-bold text-slate-700">${r.no}</td>
+      <td class="border border-slate-300 px-3 py-2 font-bold text-slate-800">${r.bulan}</td>
+      <td class="border border-slate-300 px-3 py-2 text-right font-semibold text-slate-900">${fmtPdfNum(r.pkb)}</td>
+      <td class="border border-slate-300 px-3 py-2 text-right font-bold text-blue-700">${fmtPdfPct(r.pctPkb)}</td>
+      <td class="border border-slate-300 px-3 py-2 text-right font-semibold text-slate-900">${fmtPdfNum(r.bbnkb)}</td>
+      <td class="border border-slate-300 px-3 py-2 text-right font-bold text-emerald-700">${fmtPdfPct(r.pctBbnkb)}</td>
+    </tr>`;
+
+    // Baris Sisa Target di bawah bulan (persis format PDF untuk bulan 1 s/d sebelum terakhir)
+    if (idx < rows.length - 1) {
+      const sisaBbnkbCls = Number(r.sisaBbnkb) < 0 ? 'text-emerald-700 font-semibold' : 'text-slate-500';
+      html += `<tr class="bg-slate-50/80 text-xs">
+        <td class="border border-slate-300 px-3 py-1.5"></td>
+        <td class="border border-slate-300 px-3 py-1.5"></td>
+        <td class="border border-slate-300 px-3 py-1.5 text-right text-slate-500">${fmtPdfNum(r.sisaPkb)}</td>
+        <td class="border border-slate-300 px-3 py-1.5"></td>
+        <td class="border border-slate-300 px-3 py-1.5 text-right ${sisaBbnkbCls}">${fmtPdfNum(r.sisaBbnkb)}</td>
+        <td class="border border-slate-300 px-3 py-1.5"></td>
+      </tr>`;
+    }
+  });
+
+  // Baris TOTAL (persis baris penutup di PDF)
+  html += `<tr class="bg-blue-100/80 font-extrabold text-[#0E2A63]">
+    <td class="border border-slate-400 px-3 py-2.5 text-center"></td>
+    <td class="border border-slate-400 px-3 py-2.5 tracking-wide">TOTAL</td>
+    <td class="border border-slate-400 px-3 py-2.5 text-right">${fmtPdfNum(totPkb)}</td>
+    <td class="border border-slate-400 px-3 py-2.5 text-right text-blue-800">${fmtPdfPct(pctPkb)}</td>
+    <td class="border border-slate-400 px-3 py-2.5 text-right">${fmtPdfNum(totBbnkb)}</td>
+    <td class="border border-slate-400 px-3 py-2.5 text-right text-emerald-800">${fmtPdfPct(pctBbnkb)}</td>
+  </tr>`;
+
+  tbody.innerHTML = html;
+}
+
+async function handleUploadSamsatRekapPDF(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const statusEl = document.getElementById('samsat-pdf-status');
+  if (statusEl) statusEl.textContent = `Membaca file: ${file.name}...`;
+
+  try {
+    const buf = await file.arrayBuffer();
+    const { lines, rawText } = await extractPdfData(buf);
+    const fullText = (lines.join('\n') || rawText || '').trim();
+    if (!fullText) throw new Error('PDF tidak berisi teks yang dapat dibaca.');
+
+    const parseIdInt = s => {
+      const neg = String(s).trim().startsWith('-');
+      const v = parseInt(String(s).replace(/[^\d]/g, ''), 10) || 0;
+      return neg ? -v : v;
+    };
+    const parseIdPct = s => parseFloat(String(s).replace('%', '').replace(',', '.')) || 0;
+
+    const yearMatch = fullText.match(/\b(20\d{2})\b/);
+    const tahun = yearMatch ? yearMatch[1] : '2026';
+
+    // Deteksi Target Awal PKB & BBNKB (2 angka ribuan sebelum baris Januari)
+    const flat = lines.join(' ').replace(/\s+/g, ' ');
+    const beforeJan = flat.split(/Januari/i)[0] || '';
+    const targetNums = (beforeJan.match(/\d{1,3}(?:\.\d{3})+/g) || []).map(parseIdInt);
+    const targetPkb = targetNums[0] || state.samsatRekap.targetPkb || 98334586103;
+    const targetBbnkb = targetNums[1] || state.samsatRekap.targetBbnkb || 87815196967;
+
+    const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    const parsedRows = [];
+    let cumPkb = 0;
+    let cumBbnkb = 0;
+
+    // Tahap 1: Parsing baris demi baris berdasarkan koordinat PDF
+    for (let idx = 0; idx < months.length; idx++) {
+      const m = months[idx];
+      const lineIdx = lines.findIndex(l => new RegExp('\\b' + m + '\\b', 'i').test(l));
+      if (lineIdx >= 0) {
+        const afterMonth = lines[lineIdx].replace(new RegExp('^.*?' + m + '\\b', 'i'), '').trim();
+        const toks = afterMonth.match(/-?\d+(?:[.,]\d+)*/g) || [];
+        // Pisahkan angka nominal (pakai titik atau 0) vs angka persentase (pakai koma)
+        const nominalToks = [];
+        const pctToks = [];
+        toks.forEach(t => {
+          if (t.includes(',')) pctToks.push(parseIdPct(t));
+          else if (t.includes('.') || t === '0') nominalToks.push(parseIdInt(t));
+          else if (pctToks.length < 2 && nominalToks.length > pctToks.length) pctToks.push(parseIdPct(t));
+          else nominalToks.push(parseIdInt(t));
+        });
+
+        if (nominalToks.length >= 2) {
+          const pkb = Math.abs(nominalToks[0]);
+          const bbnkb = Math.abs(nominalToks[1]);
+          cumPkb += pkb;
+          cumBbnkb += bbnkb;
+
+          // Cek baris sisa target tepat di bawah baris bulan ini
+          let sisaPkb = targetPkb - cumPkb;
+          let sisaBbnkb = targetBbnkb - cumBbnkb;
+          const nextLine = lines[lineIdx + 1] || '';
+          const nextMonth = months[idx + 1] || 'TOTAL';
+          if (nextLine && !new RegExp('\\b(' + nextMonth + '|TOTAL)\\b', 'i').test(nextLine)) {
+            const sisaToks = (nextLine.match(/-?\d{1,3}(?:\.\d{3})+/g) || []).map(parseIdInt);
+            if (sisaToks.length >= 2) {
+              sisaPkb = sisaToks[0];
+              sisaBbnkb = sisaToks[1];
+            }
+          }
+
+          const pctPkb = pctToks[0] !== undefined ? pctToks[0] : (targetPkb > 0 ? Number(((cumPkb / targetPkb) * 100).toFixed(2)) : 0);
+          const pctBbnkb = pctToks[1] !== undefined ? pctToks[1] : (targetBbnkb > 0 ? Number(((cumBbnkb / targetBbnkb) * 100).toFixed(2)) : 0);
+          parsedRows.push({ no: idx + 1, bulan: m, pkb, sisaPkb, pctPkb, bbnkb, sisaBbnkb, pctBbnkb });
+        }
+      }
+    }
+
+    // Tahap 2: Cadangan parsing teks datar bila baris PDF terpecah
+    if (parsedRows.length < 3) {
+      parsedRows.length = 0;
+      cumPkb = 0;
+      cumBbnkb = 0;
+      months.forEach((m, idx) => {
+        const nextM = months[idx + 1] || 'TOTAL';
+        const re = new RegExp(m + '([\\s\\S]*?)(?=' + nextM + '|$)', 'i');
+        const match = flat.match(re) || rawText.match(re);
+        if (match) {
+          const seg = match[1];
+          const bigNums = (seg.match(/-?\d{1,3}(?:\.\d{3})+/g) || []).map(parseIdInt);
+          const pctNums = (seg.match(/\b\d{1,3},\d{1,2}\b/g) || []).map(parseIdPct);
+          if (bigNums.length >= 2) {
+            const pkb = Math.abs(bigNums[0]);
+            const bbnkb = Math.abs(bigNums[1]);
+            cumPkb += pkb;
+            cumBbnkb += bbnkb;
+            const sisaPkb = bigNums[2] !== undefined ? bigNums[2] : (targetPkb - cumPkb);
+            const sisaBbnkb = bigNums[3] !== undefined ? bigNums[3] : (targetBbnkb - cumBbnkb);
+            const pctPkb = pctNums[0] !== undefined ? pctNums[0] : (targetPkb > 0 ? Number(((cumPkb / targetPkb) * 100).toFixed(2)) : 0);
+            const pctBbnkb = pctNums[1] !== undefined ? pctNums[1] : (targetBbnkb > 0 ? Number(((cumBbnkb / targetBbnkb) * 100).toFixed(2)) : 0);
+            parsedRows.push({ no: idx + 1, bulan: m, pkb, sisaPkb, pctPkb, bbnkb, sisaBbnkb, pctBbnkb });
+          }
+        }
+      });
+    }
+
+    if (parsedRows.length < 1) {
+      throw new Error('Format tabel Data Realisasi SAMSAT (Januari–Desember) tidak ditemukan pada PDF ini.');
+    }
+
+    state.samsatRekap = { tahun, targetPkb, targetBbnkb, sourceFile: file.name, rows: parsedRows };
+    renderAll();
+
+    if (!IS_PREVIEW) {
+      try {
+        await callGAS({ action: 'replaceSamsatRekap', data: state.samsatRekap });
+        showToast(`PDF "${file.name}" terbaca (${parsedRows.length} bulan) & tersimpan ke Google Sheets.`);
+      } catch (gasErr) {
+        showToast(`PDF terbaca (${parsedRows.length} bulan), namun gagal sinkron ke GAS: ${gasErr.message}`, 'error');
+      }
+    } else {
+      showToast(`PDF Data Realisasi SAMSAT "${file.name}" berhasil dibaca (${parsedRows.length} bulan).`);
+    }
+  } catch (err) {
+    if (statusEl) statusEl.textContent = `Gagal membaca: ${file.name}`;
+    showToast('Gagal membaca PDF SAMSAT Rekap: ' + err.message, 'error');
+  } finally {
+    e.target.value = '';
+  }
 }
 
 async function saveTargetRealisasi() {
@@ -2770,6 +3253,22 @@ function exportPDF(scope) {
     const rl = state.realisasi;
     addTable('5. Data Realisasi STS PKB & BBNKB (2026)', ['Bulan', 'PKB Pokok', 'Denda PKB', 'BBNKB Pokok', 'Denda BBNKB', 'Total Bulanan', 'Kontribusi', 'Scan'],
       rl.map(r => [r.bulan, fmtRp(r.pkbPokok), fmtRp(r.pkbDenda), fmtRp(r.bbnkbPokok), fmtRp(r.bbnkbDenda), fmtRp(r.totalBulanan), r.kontribusi + '%', r.hariScan]));
+    const sr = state.samsatRekap || INITIAL_SAMSAT_REKAP;
+    const srRows = sr.rows || [];
+    const srTotPkb = srRows.reduce((a, b) => a + (Number(b.pkb) || 0), 0);
+    const srTotBbnkb = srRows.reduce((a, b) => a + (Number(b.bbnkb) || 0), 0);
+    const srPctPkb = sr.targetPkb > 0 ? ((srTotPkb / sr.targetPkb) * 100).toFixed(2).replace('.', ',') : '0,00';
+    const srPctBbnkb = sr.targetBbnkb > 0 ? ((srTotBbnkb / sr.targetBbnkb) * 100).toFixed(2).replace('.', ',') : '0,00';
+    const srBody = [['', '', fmtInt(sr.targetPkb), '', fmtInt(sr.targetBbnkb), '']];
+    srRows.forEach((r, idx) => {
+      srBody.push([r.no, r.bulan, fmtInt(r.pkb), Number(r.pctPkb).toFixed(2).replace('.', ','), fmtInt(r.bbnkb), Number(r.pctBbnkb).toFixed(2).replace('.', ',')]);
+      if (idx < srRows.length - 1) {
+        srBody.push(['', '', (r.sisaPkb < 0 ? '-' : '') + fmtInt(Math.abs(r.sisaPkb)), '', (r.sisaBbnkb < 0 ? '-' : '') + fmtInt(Math.abs(r.sisaBbnkb)), '']);
+      }
+    });
+    srBody.push(['', 'TOTAL', fmtInt(srTotPkb), srPctPkb, fmtInt(srTotBbnkb), srPctBbnkb]);
+    addTable(`6. DATA REALISASI SAMSAT BERDASARKAN KAB. / KOTA (${sr.tahun || '2026'})`,
+      ['No.', 'Bulan', 'PKB', '%', 'BBNKB', '%'], srBody);
   }
 
   doc.save(`Laporan_SITAGIH_${scope}_${tanggal}.pdf`);
@@ -2806,7 +3305,13 @@ function exportExcel(scope) {
   if (scope === 'all' || scope === 'realisasi') {
     recalcRealisasiMetrics();
     const rows = state.realisasi.map(r => ({ Bulan: r.bulan, PKB_Pokok: r.pkbPokok, Denda_PKB: r.pkbDenda, BBNKB_Pokok: r.bbnkbPokok, Denda_BBNKB: r.bbnkbDenda, Total_Bulanan: r.totalBulanan, Kontribusi: r.kontribusi + '%', Rasio_Denda: r.rasioDenda + '%', Hari_Scan: r.hariScan }));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Data_Realisasi');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Data_Realisasi_STS');
+    const sr = state.samsatRekap || INITIAL_SAMSAT_REKAP;
+    const srRows = [
+      { No: '-', Bulan: 'TARGET ' + (sr.tahun || '2026'), Realisasi_PKB: sr.targetPkb, Sisa_Target_PKB: 0, Capaian_PKB: '100%', Realisasi_BBNKB: sr.targetBbnkb, Sisa_Target_BBNKB: 0, Capaian_BBNKB: '100%' },
+      ...(sr.rows || []).map(r => ({ No: r.no, Bulan: r.bulan, Realisasi_PKB: r.pkb, Sisa_Target_PKB: r.sisaPkb, Capaian_PKB: r.pctPkb + '%', Realisasi_BBNKB: r.bbnkb, Sisa_Target_BBNKB: r.sisaBbnkb, Capaian_BBNKB: r.pctBbnkb + '%' }))
+    ];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(srRows), 'Penerimaan_SAMSAT_Rekap');
   }
 
   XLSX.writeFile(wb, `Laporan_SITAGIH_${scope}_${tanggal}.xlsx`);

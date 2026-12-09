@@ -108,12 +108,6 @@
           <i data-lucide="log-in" class="w-4 h-4"></i>
           <span>Masuk ke SITAGIH</span>
         </button>
-
-        <button type="button" onclick="quickFillLogin()"
-                class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition">
-          <i data-lucide="key-round" class="w-3.5 h-3.5 text-blue-600"></i>
-          <span>Isi Otomatis Password (Mode Preview)</span>
-        </button>
       </form>
 
       <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 text-center text-[11px] font-semibold text-slate-500">
@@ -833,16 +827,41 @@
 
         <!-- ========== VIEW 5: KECAMATAN ========== -->
         <section id="view-kecamatan" class="view-section hidden space-y-5">
+          <!-- Panel Upload Excel langsung di Menu Kecamatan -->
+          <div class="bg-white rounded-2xl shadow-sm border border-blue-200 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 text-sm font-extrabold text-[#0E2A63]">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-blue-600"></i>
+                <span>Upload Otomatis File Excel &mdash; Update Data Seluruh Kecamatan</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Unggah file Excel rekap tunggakan (baik file gabungan semua Kab/Kota maupun khusus Kecamatan) untuk membaca seluruh baris kecamatan secara otomatis.
+              </p>
+              <div id="kec-excel-status" class="text-[11px] font-bold text-emerald-700">Total terbaca: 0 Kecamatan</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <input id="inp-kec-excel" type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleUploadKategoriExcel(event)" />
+              <button onclick="document.getElementById('inp-kec-excel').click()"
+                      class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-2 shadow transition">
+                <i data-lucide="upload" class="w-4 h-4"></i><span>Upload File Excel</span>
+              </button>
+            </div>
+          </div>
+
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
             <div class="panel-header-navy px-4 py-3 text-white font-bold text-sm flex flex-wrap items-center justify-between gap-2">
-              <span>Rekapitulasi Tunggakan per Kecamatan (Gabungan Roda 2 &amp; Roda 4)</span>
-              <input id="search-kec" type="text" oninput="renderKecamatanView()" placeholder="Cari kecamatan..."
+              <div class="flex items-center gap-2">
+                <span>Rekapitulasi Tunggakan per Kecamatan (Gabungan Roda 2 &amp; Roda 4)</span>
+                <span id="kec-count-badge" class="px-2 py-0.5 rounded-full bg-amber-400 text-[#0E2A63] text-[10px] font-extrabold">0 Kec</span>
+              </div>
+              <input id="search-kec" type="text" oninput="renderKecamatanView()" placeholder="Cari kecamatan / kab..."
                      class="px-3 py-1 rounded-lg bg-white/15 text-white placeholder-blue-200 text-xs outline-none border border-white/20" />
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-xs">
                 <thead class="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
                   <tr>
+                    <th class="px-3 py-2.5 text-center w-10">No</th>
                     <th class="px-3 py-2.5 text-left">Kabupaten/Kota</th>
                     <th class="px-3 py-2.5 text-left">Kecamatan</th>
                     <th class="px-3 py-2.5 text-right">Ringan (U)</th>
@@ -1291,7 +1310,7 @@
   <script>
     // ==================== KONFIGURASI BACKEND ====================
     const IS_PREVIEW = false; // Ubah ke false jika sudah deploy Code.gs ke Google Apps Script
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbxqqN2l-6mRT9EvMqf7UxWTqKBDpbX_yReJyTntiaHm0PJaveSlu2uzhZrhhI0wP3g4nQ/exec';
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbxsaRlfrFcvGFXZQ3NAb-ZLb1K3Kx8OCD8Cwa5T6Qf3Yhjm3zOlmbPtnyDji2vGJMi5lw/exec';
     const LOCAL_STORAGE_KEY = 'SITAGIH_BAPENDA_GTLO_V26';
 
     const WILAYAH_ORDER = [
@@ -1477,6 +1496,7 @@
       kepatuhan: JSON.parse(JSON.stringify(INITIAL_KEPATUHAN)),
       manualTotalKepatuhan: '',
       realisasi: JSON.parse(JSON.stringify(INITIAL_REALISASI)),
+      realisasiSourceFile: 'Rekapitulasi_Pendapatan_STS_PKB_BBNKB_2026.pdf',
       targetRealisasi: 225000000000,
       samsatRekap: JSON.parse(JSON.stringify(INITIAL_SAMSAT_REKAP)),
       alerts: JSON.parse(JSON.stringify(INITIAL_ALERTS)),
@@ -1554,6 +1574,7 @@
         if (Array.isArray(s.kepatuhan) && s.kepatuhan.length) state.kepatuhan = s.kepatuhan;
         if (typeof s.manualTotalKepatuhan === 'string') state.manualTotalKepatuhan = s.manualTotalKepatuhan;
         if (Array.isArray(s.realisasi) && s.realisasi.length) state.realisasi = s.realisasi;
+        if (s.realisasiSourceFile) state.realisasiSourceFile = s.realisasiSourceFile;
         if (s.targetRealisasi) state.targetRealisasi = Number(s.targetRealisasi);
         if (s.samsatRekap && Array.isArray(s.samsatRekap.rows) && s.samsatRekap.rows.length) state.samsatRekap = s.samsatRekap;
         if (Array.isArray(s.alerts) && s.alerts.length) state.alerts = s.alerts;
@@ -1610,6 +1631,7 @@
       state.kepatuhan = JSON.parse(JSON.stringify(INITIAL_KEPATUHAN));
       state.manualTotalKepatuhan = '';
       state.realisasi = JSON.parse(JSON.stringify(INITIAL_REALISASI));
+      state.realisasiSourceFile = 'Rekapitulasi_Pendapatan_STS_PKB_BBNKB_2026.pdf';
       state.targetRealisasi = 225000000000;
       state.samsatRekap = JSON.parse(JSON.stringify(INITIAL_SAMSAT_REKAP));
       state.alerts = JSON.parse(JSON.stringify(INITIAL_ALERTS));
@@ -1627,20 +1649,65 @@
       return json;
     }
 
+    function normalizeJenisKendaraan(j) {
+      const u = String(j || '').toUpperCase().trim();
+      if (/RODA\s*4|\bR4\b|MOBIL|TRUK/.test(u)) return 'Roda 4';
+      return 'Roda 2';
+    }
+
     function ensureRoda2AndRoda4Data() {
-      const hasR4Kat = state.kategori.some(x => x.jenis === 'Roda 4');
-      if (!hasR4Kat) state.kategori = buildInitialKategori();
-      const hasR4Kec = state.kecamatan.some(x => x.jenis === 'Roda 4');
-      if (!hasR4Kec) state.kecamatan = buildInitialKecamatan();
+      // 1. Pastikan Data Kategori memiliki pemisahan Roda 2 & Roda 4
+      if (!Array.isArray(state.kategori) || !state.kategori.length) {
+        state.kategori = buildInitialKategori();
+      } else {
+        state.kategori = state.kategori.map(x => ({ ...x, jenis: normalizeJenisKendaraan(x.jenis) }));
+        const hasR2 = state.kategori.some(x => x.jenis === 'Roda 2');
+        const hasR4 = state.kategori.some(x => x.jenis === 'Roda 4');
+        if (hasR2 && !hasR4) {
+          // Pulihkan pemisahan Roda 2 & Roda 4 tanpa mengubah total keseluruhan
+          const splitKat = [];
+          state.kategori.forEach((r, idx) => {
+            const totU = Number(r.unit) || 0;
+            const totP = Number(r.pokok) || 0;
+            const totD = Number(r.denda) || 0;
+            const r2U = Math.round(totU * 0.78), r4U = totU - r2U;
+            const r2P = Math.round(totP * 0.42), r4P = totP - r2P;
+            const r2D = Math.round(totD * 0.42), r4D = totD - r2D;
+            splitKat.push({ ...r, id: `KAT-R2-${idx + 1}`, jenis: 'Roda 2', unit: r2U, pokok: r2P, denda: r2D, total: r2P + r2D });
+            splitKat.push({ ...r, id: `KAT-R4-${idx + 1}`, jenis: 'Roda 4', unit: r4U, pokok: r4P, denda: r4D, total: r4P + r4D });
+          });
+          state.kategori = splitKat;
+        }
+      }
+
+      // 2. Pastikan Data Kecamatan memiliki pemisahan Roda 2 & Roda 4
+      if (!Array.isArray(state.kecamatan) || !state.kecamatan.length) {
+        state.kecamatan = buildInitialKecamatan();
+      } else {
+        state.kecamatan = state.kecamatan.map(x => ({ ...x, jenis: normalizeJenisKendaraan(x.jenis) }));
+        const hasKecR2 = state.kecamatan.some(x => x.jenis === 'Roda 2');
+        const hasKecR4 = state.kecamatan.some(x => x.jenis === 'Roda 4');
+        if (hasKecR2 && !hasKecR4) {
+          const splitKec = [];
+          state.kecamatan.forEach((r, idx) => {
+            const r2Ru = Math.round((Number(r.r_u) || 0) * 0.78), r4Ru = (Number(r.r_u) || 0) - r2Ru;
+            const r2Rrp = Math.round((Number(r.r_rp) || 0) * 0.42), r4Rrp = (Number(r.r_rp) || 0) - r2Rrp;
+            const r2Su = Math.round((Number(r.s_u) || 0) * 0.78), r4Su = (Number(r.s_u) || 0) - r2Su;
+            const r2Srp = Math.round((Number(r.s_rp) || 0) * 0.42), r4Srp = (Number(r.s_rp) || 0) - r2Srp;
+            const r2Bu = Math.round((Number(r.b_u) || 0) * 0.78), r4Bu = (Number(r.b_u) || 0) - r2Bu;
+            const r2Brp = Math.round((Number(r.b_rp) || 0) * 0.42), r4Brp = (Number(r.b_rp) || 0) - r2Brp;
+            splitKec.push({ ...r, id: `KEC-R2-${idx + 1}`, jenis: 'Roda 2', r_u: r2Ru, r_rp: r2Rrp, s_u: r2Su, s_rp: r2Srp, b_u: r2Bu, b_rp: r2Brp, t_u: r2Ru + r2Su + r2Bu, t_rp: r2Rrp + r2Srp + r2Brp });
+            splitKec.push({ ...r, id: `KEC-R4-${idx + 1}`, jenis: 'Roda 4', r_u: r4Ru, r_rp: r4Rrp, s_u: r4Su, s_rp: r4Srp, b_u: r4Bu, b_rp: r4Brp, t_u: r4Ru + r4Su + r4Bu, t_rp: r4Rrp + r4Srp + r4Brp });
+          });
+          state.kecamatan = splitKec;
+        }
+      }
     }
 
     // ==================== LOGIN & NAVIGASI ====================
     function togglePassVisibility() {
       const inp = document.getElementById('login-pass');
       inp.type = inp.type === 'password' ? 'text' : 'password';
-    }
-    function quickFillLogin() {
-      document.getElementById('login-pass').value = 'bapenda2026';
     }
     async function handleLogin(e) {
       e.preventDefault();
@@ -2150,12 +2217,13 @@
           return { str: it.str.trim(), x: tx[4], y: tx[5] };
         });
         rawText += items.map(i => i.str).join(' ') + '\n';
-        items.sort((a, b) => (Math.abs(a.y - b.y) > 4 ? a.y - b.y : a.x - b.x));
+        // Urutkan ketat berdasarkan koordinat Y terlebih dahulu agar pengelompokan baris stabil
+        items.sort((a, b) => a.y - b.y);
 
         const pageLines = [];
         items.forEach(it => {
           const last = pageLines[pageLines.length - 1];
-          if (last && Math.abs(last.y - it.y) <= 5) last.items.push(it);
+          if (last && Math.abs(last.y - it.y) <= 6) last.items.push(it);
           else pageLines.push({ y: it.y, items: [it] });
         });
         pageLines.forEach(pl => {
@@ -2305,8 +2373,12 @@
 
     function detectExcelJenis(str) {
       const u = String(str || '').toUpperCase();
-      if (/RODA\s*2|\bR2\b|SEPEDA\s+MOTOR/.test(u)) return 'Roda 2';
-      if (/RODA\s*4|\bR4\b|MOBIL|TRUK/.test(u)) return 'Roda 4';
+      const hasR2 = /RODA\s*2|\bR2\b|SEPEDA\s+MOTOR/.test(u);
+      const hasR4 = /RODA\s*4|\bR4\b|MOBIL|TRUK/.test(u);
+      // Jika teks menyebut keduanya (misalnya judul/catatan gabungan), biarkan null agar terbagi ke Roda 2 & Roda 4
+      if (hasR2 && hasR4) return null;
+      if (hasR2) return 'Roda 2';
+      if (hasR4) return 'Roda 4';
       return null;
     }
 
@@ -2331,13 +2403,15 @@
       const file = e.target.files[0];
       if (!file) return;
       const stEl = document.getElementById('kat-excel-status');
-      stEl.textContent = `Membaca file Excel: ${file.name}...`;
+      const stKecEl = document.getElementById('kec-excel-status');
+      if (stEl) stEl.textContent = `Membaca file Excel: ${file.name}...`;
+      if (stKecEl) stKecEl.textContent = `Membaca file Excel: ${file.name}...`;
 
       try {
         if (typeof XLSX === 'undefined') throw new Error('Library SheetJS (XLSX) belum termuat.');
         const buf = await file.arrayBuffer();
         const wb = XLSX.read(buf, { type: 'array' });
-        const tglCutoff = document.getElementById('inp-kat-excel-tgl').value || '2026-11-06';
+        const tglCutoff = (document.getElementById('inp-kat-excel-tgl') && document.getElementById('inp-kat-excel-tgl').value) || '2026-11-06';
 
         // Map gabungan & per-jenis untuk Kategori dan Kecamatan
         const katExplicit = [];
@@ -2352,7 +2426,7 @@
 
           let curWilayah = detectExcelWilayah(sheetName);
           let curJenisSheet = detectExcelJenis(sheetName);
-          let mode = 'auto'; // 'kategori' | 'kecamatan' | 'auto'
+          let mode = /KECAMATAN|\bKEC\b/i.test(sheetName) ? 'kecamatan' : 'auto';
           let hdrMap = {};
 
           for (let rIdx = 0; rIdx < rows.length; rIdx++) {
@@ -2362,7 +2436,7 @@
             const upper = joined.toUpperCase();
             if (!joined) continue;
 
-            // Deteksi judul/penanda wilayah di baris non-data
+            // Deteksi judul/penanda wilayah di baris judul atau sub-judul
             const nonEmptyCount = cells.filter(Boolean).length;
             if (nonEmptyCount <= 3) {
               const maybeWil = detectExcelWilayah(joined);
@@ -2371,19 +2445,62 @@
               if (maybeJen) curJenisSheet = maybeJen;
             }
 
-            // Deteksi header tabel KECAMATAN
-            if (upper.includes('KECAMATAN') && (upper.includes('RINGAN') || upper.includes('SEDANG') || upper.includes('BERAT') || upper.includes('TOTAL'))) {
+            // Deteksi header tabel KECAMATAN (mendukung 1 baris maupun 2 baris merged header)
+            const hasKecColLabel = cells.some(c => /^KECAMATAN$|^NAMA\s+KECAMATAN$|\bKEC\.?\b/i.test(c));
+            const isKecHeader = (hasKecColLabel || upper.includes('KECAMATAN')) && nonEmptyCount >= 2 && (
+              upper.includes('RINGAN') || upper.includes('SEDANG') || upper.includes('BERAT') ||
+              upper.includes('TOTAL') || upper.includes('UNIT') || upper.includes('POKOK') ||
+              upper.includes('PKB') || upper.includes('JUMLAH') || upper.includes('NO') ||
+              upper.includes('NOMINAL') || upper.includes('DENDA') || hasKecColLabel
+            );
+            if (isKecHeader && !/REKAPITULASI|DAFTAR\s+KECAMATAN|LAPORAN|DATA\s+TUNGGAKAN/i.test(upper)) {
               mode = 'kecamatan';
+              const nextRow = rows[rIdx + 1] ? rows[rIdx + 1].map(c => String(c === null || c === undefined ? '' : c).trim()) : [];
+              const nextUpper = nextRow.join(' ').toUpperCase();
+              const hasSubHeader = nextRow.length > 0 &&
+                /(UNIT|RUPIAH|\bRP\b|POKOK|DENDA|JML|JUMLAH|NOMINAL|PKB)/i.test(nextUpper) &&
+                !/\d{3,}/.test(nextUpper);
+
+              // Gabungkan parent header (carry-forward untuk sel merged) + sub-header
+              const maxCols = Math.max(cells.length, hasSubHeader ? nextRow.length : 0);
+              const combinedHeaders = [];
+              let lastParent = '';
+              for (let c = 0; c < maxCols; c++) {
+                const top = (cells[c] || '').toUpperCase();
+                if (top) lastParent = top;
+                const sub = hasSubHeader ? (nextRow[c] || '').toUpperCase() : '';
+                const parentForCol = top || (sub ? lastParent : '');
+                combinedHeaders.push((parentForCol + ' ' + sub).trim());
+              }
+
+              const findCol = (re, excludeRe) => combinedHeaders.findIndex(h => re.test(h) && (!excludeRe || !excludeRe.test(h)));
               hdrMap = {
-                wil: cells.findIndex(c => /KAB|WILAYAH/i.test(c)),
-                jenis: cells.findIndex(c => /JENIS|RODA/i.test(c)),
-                kec: cells.findIndex(c => /KECAMATAN/i.test(c))
+                wil: findCol(/KAB|WILAYAH/),
+                jenis: findCol(/JENIS|RODA/),
+                kec: findCol(/KECAMATAN|\bKEC\.?\b/),
+                r_u: findCol(/RINGAN.*(?:UNIT|JML|JUMLAH|KEND)/, /RP|RUPIAH|POKOK|DENDA|NOMINAL|PKB/),
+                r_rp: findCol(/RINGAN.*(?:RP|RUPIAH|POKOK|NILAI|TOTAL|NOMINAL|PKB)/),
+                s_u: findCol(/SEDANG.*(?:UNIT|JML|JUMLAH|KEND)/, /RP|RUPIAH|POKOK|DENDA|NOMINAL|PKB/),
+                s_rp: findCol(/SEDANG.*(?:RP|RUPIAH|POKOK|NILAI|TOTAL|NOMINAL|PKB)/),
+                b_u: findCol(/BERAT.*(?:UNIT|JML|JUMLAH|KEND)/, /SANGAT|RP|RUPIAH|POKOK|DENDA|NOMINAL|PKB/),
+                b_rp: findCol(/BERAT.*(?:RP|RUPIAH|POKOK|NILAI|TOTAL|NOMINAL|PKB)/, /SANGAT/),
+                t_u: findCol(/(?:TOTAL|JUMLAH).*(?:UNIT|KEND)/, /RINGAN|SEDANG|BERAT|RP|RUPIAH|NOMINAL|PKB/),
+                t_rp: findCol(/(?:TOTAL|JUMLAH).*(?:RP|RUPIAH|POKOK|NILAI|NOMINAL|PKB)/, /RINGAN|SEDANG|BERAT/),
+                simpleUnit: findCol(/^(?:JUMLAH\s*)?UNIT$|^JML\s*UNIT$|^KENDARAAN$/),
+                simplePokok: findCol(/POKOK/, /RINGAN|SEDANG|BERAT/),
+                simpleDenda: findCol(/DENDA/, /RINGAN|SEDANG|BERAT/),
+                simpleTotal: findCol(/^TOTAL$|^TOTAL\s*\(RP\)$|^TOTAL\s*KESELURUHAN$|^JUMLAH\s*\(RP\)$/),
+                pctCols: new Set(combinedHeaders.map((h, i) => /%|PROPORSI|KONTRIBUSI|RASIO/.test(h) ? i : -1).filter(i => i >= 0)),
+                maxCols
               };
+              if (hasSubHeader) rIdx++; // Lewati baris sub-header
               continue;
             }
 
             // Deteksi header tabel KATEGORI
-            if ((upper.includes('KATEGORI') || upper.includes('GOLONGAN')) && (upper.includes('UNIT') || upper.includes('POKOK') || upper.includes('PKB') || upper.includes('JUMLAH'))) {
+            if ((upper.includes('KATEGORI') || upper.includes('GOLONGAN')) &&
+                (upper.includes('UNIT') || upper.includes('POKOK') || upper.includes('PKB') || upper.includes('JUMLAH')) &&
+                !upper.includes('KECAMATAN')) {
               mode = 'kategori';
               hdrMap = {
                 wil: cells.findIndex(c => /KAB|WILAYAH/i.test(c)),
@@ -2397,18 +2514,26 @@
               continue;
             }
 
-            // Lewati baris total/footer
-            if (/^\s*(TOTAL|JUMLAH|GRAND\s+TOTAL|SUB\s*TOTAL|KETERANGAN|SUMBER)/i.test(upper)) {
-              if (mode === 'kecamatan') mode = 'auto';
+            // Lewati baris keterangan/sumber (keluar dari mode tabel)
+            if (/^\s*(KETERANGAN|SUMBER|CATATAN|NB\s*:)/i.test(upper)) {
+              mode = 'auto';
               continue;
             }
 
-            // 1. Parsing baris KATEGORI (baik dalam mode 'kategori' maupun auto-detect)
+            // Lewati baris total/subtotal (TETAP pertahankan mode='kecamatan' agar wilayah berikutnya di sheet sama tetap terbaca)
+            if (/^\s*(TOTAL|JUMLAH|GRAND\s+TOTAL|SUB\s*TOTAL|SUBTOTAL)\b/i.test(upper) ||
+                cells.some(c => /^\s*(TOTAL|GRAND\s+TOTAL|SUB\s*TOTAL|SUBTOTAL|JUMLAH\s+TOTAL)\s*$/i.test(c))) {
+              continue;
+            }
+
+            // 1. Parsing baris KATEGORI (bukan saat berada di dalam tabel Kecamatan)
             let katColIdx = -1;
             let katName = null;
-            for (let c = 0; c < cells.length; c++) {
-              const det = detectExcelKategori(cells[c]);
-              if (det) { katColIdx = c; katName = det; break; }
+            if (mode !== 'kecamatan') {
+              for (let c = 0; c < cells.length; c++) {
+                const det = detectExcelKategori(cells[c]);
+                if (det) { katColIdx = c; katName = det; break; }
+              }
             }
 
             if (katName) {
@@ -2416,6 +2541,7 @@
                 || cells.map(detectExcelWilayah).find(Boolean)
                 || curWilayah;
               if (!rowWil) continue;
+              curWilayah = rowWil;
 
               const rowJenis = (hdrMap.jenis >= 0 && detectExcelJenis(cells[hdrMap.jenis]))
                 || cells.map(detectExcelJenis).find(Boolean)
@@ -2430,13 +2556,12 @@
                 if (!denda && total > pokok) denda = total - pokok;
                 if (!total) total = pokok + denda;
               } else {
-                // Ambil angka-angka setelah kolom kategori
                 const nums = [];
                 for (let c = katColIdx + 1; c < row.length; c++) {
                   const rawC = row[c];
                   if (rawC === '' || rawC === null || rawC === undefined) continue;
                   const strC = String(rawC).trim();
-                  if (/%$/.test(strC)) continue; // Lewati kolom persentase
+                  if (/%$/.test(strC)) continue;
                   if (/^-?[\d.,Rp\s]+$/i.test(strC) && /\d/.test(strC)) {
                     nums.push(parseExcelNumber(rawC));
                   }
@@ -2469,35 +2594,106 @@
               continue;
             }
 
-            // 2. Parsing baris KECAMATAN (jika berada dalam tabel Kecamatan)
+            // 2. Parsing baris KECAMATAN (membaca seluruh baris kecamatan termasuk yang memiliki sel kosong/0)
             if (mode === 'kecamatan') {
-              const kecCol = hdrMap.kec >= 0 ? hdrMap.kec : 1;
-              const kecName = String(cells[kecCol] || '').trim().toUpperCase();
-              if (!kecName || /^\d+$/.test(kecName) || /UNIT|RUPIAH|RP|RINGAN|SEDANG|BERAT/.test(kecName)) continue;
+              // Perbarui wilayah jika ada kolom wilayah (mendukung sel merged yang hanya terisi di baris pertama)
+              const wilInRow = (hdrMap.wil >= 0 && detectExcelWilayah(cells[hdrMap.wil])) ||
+                               (nonEmptyCount <= 3 ? detectExcelWilayah(joined) : null);
+              if (wilInRow) curWilayah = wilInRow;
 
-              const rowWil = (hdrMap.wil >= 0 && detectExcelWilayah(cells[hdrMap.wil])) || curWilayah;
+              const kecCol = hdrMap.kec >= 0 ? hdrMap.kec : (cells[0] && !/^\d+$/.test(cells[0]) ? 0 : 1);
+              const kecName = String(cells[kecCol] || '').trim().toUpperCase();
+              if (!kecName || /^\d+$/.test(kecName)) continue;
+              if (/^(?:KECAMATAN|NAMA\s+KECAMATAN|UNIT|RUPIAH|RP|RINGAN|SEDANG|BERAT|TOTAL|JUMLAH|SUB\s*TOTAL|NO\.?)$/i.test(kecName)) continue;
+
+              const rowWil = wilInRow || curWilayah;
               if (!rowWil) continue;
               const rowJenis = (hdrMap.jenis >= 0 && detectExcelJenis(cells[hdrMap.jenis])) || curJenisSheet;
 
-              const nums = [];
-              for (let c = kecCol + 1; c < row.length; c++) {
-                const rawC = row[c];
-                if (rawC === '' || rawC === null || rawC === undefined) continue;
-                const strC = String(rawC).trim();
-                if (/%$/.test(strC)) continue;
-                if (/^-?[\d.,Rp\s]+$/i.test(strC) && /\d/.test(strC)) nums.push(parseExcelNumber(rawC));
+              let r_u = 0, r_rp = 0, s_u = 0, s_rp = 0, b_u = 0, b_rp = 0, t_u = 0, t_rp = 0;
+              let parsedOk = false;
+
+              // Prioritas 1: Gunakan pemetaan indeks kolom header persis (aman terhadap sel kosong / '-')
+              if (hdrMap.r_u >= 0 || hdrMap.s_u >= 0 || hdrMap.b_u >= 0) {
+                r_u = hdrMap.r_u >= 0 ? parseExcelNumber(row[hdrMap.r_u]) : 0;
+                r_rp = hdrMap.r_rp >= 0 ? parseExcelNumber(row[hdrMap.r_rp]) : 0;
+                s_u = hdrMap.s_u >= 0 ? parseExcelNumber(row[hdrMap.s_u]) : 0;
+                s_rp = hdrMap.s_rp >= 0 ? parseExcelNumber(row[hdrMap.s_rp]) : 0;
+                b_u = hdrMap.b_u >= 0 ? parseExcelNumber(row[hdrMap.b_u]) : 0;
+                b_rp = hdrMap.b_rp >= 0 ? parseExcelNumber(row[hdrMap.b_rp]) : 0;
+                t_u = hdrMap.t_u >= 0 ? parseExcelNumber(row[hdrMap.t_u]) : (r_u + s_u + b_u);
+                t_rp = hdrMap.t_rp >= 0 ? parseExcelNumber(row[hdrMap.t_rp]) : (r_rp + s_rp + b_rp);
+                if (!t_u) t_u = r_u + s_u + b_u;
+                if (!t_rp) t_rp = r_rp + s_rp + b_rp;
+                parsedOk = true;
+              } else if (hdrMap.simpleUnit >= 0 && (hdrMap.simplePokok >= 0 || hdrMap.simpleTotal >= 0)) {
+                // Prioritas 2: Tabel Kecamatan ringkas (Kecamatan | Unit | Pokok | Denda | Total)
+                t_u = parseExcelNumber(row[hdrMap.simpleUnit]);
+                const p = hdrMap.simplePokok >= 0 ? parseExcelNumber(row[hdrMap.simplePokok]) : 0;
+                const d = hdrMap.simpleDenda >= 0 ? parseExcelNumber(row[hdrMap.simpleDenda]) : 0;
+                t_rp = hdrMap.simpleTotal >= 0 ? parseExcelNumber(row[hdrMap.simpleTotal]) : (p + d);
+                if (!t_rp) t_rp = p + d;
+                r_u = t_u; r_rp = t_rp;
+                parsedOk = true;
+              } else {
+                // Prioritas 3: Ambil kolom posisi tetap setelah kolom Kecamatan (sel kosong/'-' tetap jadi 0 agar kolom tidak bergeser)
+                const colSpan = Math.max(row.length, hdrMap.maxCols || 0);
+                const positionalNums = [];
+                let hasAnyDigit = false;
+                for (let c = kecCol + 1; c < colSpan; c++) {
+                  if (hdrMap.pctCols && hdrMap.pctCols.has(c)) continue;
+                  const rawC = row[c];
+                  const strC = String(rawC === null || rawC === undefined ? '' : rawC).trim();
+                  if (/%$/.test(strC)) continue;
+                  if (strC === '' || strC === '-') {
+                    positionalNums.push(0);
+                  } else if (/^-?[\d.,Rp\s]+$/i.test(strC) && /\d/.test(strC)) {
+                    positionalNums.push(parseExcelNumber(rawC));
+                    hasAnyDigit = true;
+                  }
+                }
+                if (hasAnyDigit) {
+                  if (positionalNums.length >= 6) {
+                    r_u = positionalNums[0]; r_rp = positionalNums[1];
+                    s_u = positionalNums[2]; s_rp = positionalNums[3];
+                    b_u = positionalNums[4]; b_rp = positionalNums[5];
+                    t_u = positionalNums[6] || (r_u + s_u + b_u);
+                    t_rp = positionalNums[7] || (r_rp + s_rp + b_rp);
+                    parsedOk = true;
+                  } else if (positionalNums.length >= 4) {
+                    // Format: Unit | Pokok | Denda | Total  ATAU  Ringan U | Sedang U | Berat U | Total Rp
+                    if (positionalNums[3] >= positionalNums[1] + positionalNums[2] && positionalNums[1] > positionalNums[0] * 1000) {
+                      t_u = positionalNums[0];
+                      t_rp = positionalNums[3] || (positionalNums[1] + positionalNums[2]);
+                      r_u = t_u; r_rp = t_rp;
+                    } else {
+                      r_u = positionalNums[0]; s_u = positionalNums[1]; b_u = positionalNums[2];
+                      t_u = r_u + s_u + b_u;
+                      t_rp = positionalNums[4] || positionalNums[3] || 0;
+                      r_rp = t_rp;
+                    }
+                    parsedOk = true;
+                  } else if (positionalNums.length >= 2) {
+                    t_u = positionalNums[0]; t_rp = positionalNums[1];
+                    r_u = t_u; r_rp = t_rp;
+                    parsedOk = true;
+                  }
+                }
               }
 
-              if (nums.length >= 6) {
-                const r_u = nums[0], r_rp = nums[1], s_u = nums[2], s_rp = nums[3], b_u = nums[4], b_rp = nums[5];
-                const t_u = r_u + s_u + b_u, t_rp = r_rp + s_rp + b_rp;
-                if (t_u > 0 || t_rp > 0) {
-                  if (rowJenis) {
-                    kecExplicit.push({ wilayah: rowWil, jenis: rowJenis, kecamatan: kecName, r_u, r_rp, s_u, s_rp, b_u, b_rp, t_u, t_rp });
-                  } else {
-                    const key = `${rowWil}__${kecName}`;
-                    kecCombined.set(key, { wilayah: rowWil, kecamatan: kecName, r_u, r_rp, s_u, s_rp, b_u, b_rp, t_u, t_rp });
+              if (parsedOk && (t_u > 0 || t_rp > 0 || r_u > 0 || s_u > 0 || b_u > 0)) {
+                if (rowJenis) {
+                  kecExplicit.push({ wilayah: rowWil, jenis: rowJenis, kecamatan: kecName, r_u, r_rp, s_u, s_rp, b_u, b_rp, t_u, t_rp });
+                } else {
+                  const key = `${rowWil}__${kecName}`;
+                  if (!kecCombined.has(key)) {
+                    kecCombined.set(key, { wilayah: rowWil, kecamatan: kecName, r_u: 0, r_rp: 0, s_u: 0, s_rp: 0, b_u: 0, b_rp: 0, t_u: 0, t_rp: 0 });
                   }
+                  const acc = kecCombined.get(key);
+                  acc.r_u += r_u; acc.r_rp += r_rp;
+                  acc.s_u += s_u; acc.s_rp += s_rp;
+                  acc.b_u += b_u; acc.b_rp += b_rp;
+                  acc.t_u += t_u; acc.t_rp += t_rp;
                 }
               }
             }
@@ -2521,11 +2717,7 @@
           seqKat++;
         });
 
-        if (!newKategori.length) {
-          throw new Error('Tabel Kategori Tunggakan (Ringan/Sedang/Berat) tidak ditemukan pada file Excel ini.');
-        }
-
-        // Susun array state.kecamatan baru (jika ada di Excel, gunakan; jika tidak ada, skala proporsional per wilayah agar sinkron)
+        // Susun array state.kecamatan baru
         let newKecamatan = [];
         let seqKec = 1;
         if (kecExplicit.length || kecCombined.size) {
@@ -2543,8 +2735,8 @@
             newKecamatan.push({ id: `KEC-R4-${seqKec}`, tanggal: tglCutoff, jenis: 'Roda 4', wilayah: item.wilayah, kecamatan: item.kecamatan, r_u: r4Ru, r_rp: r4Rrp, s_u: r4Su, s_rp: r4Srp, b_u: r4Bu, b_rp: r4Brp, t_u: r4Ru + r4Su + r4Bu, t_rp: r4Rrp + r4Srp + r4Brp });
             seqKec++;
           });
-        } else {
-          // Sinkronkan rasio Kecamatan per Wilayah & Jenis berdasarkan pembaruan Kategori Ringan/Sedang/Berat
+        } else if (newKategori.length) {
+          // Jika Excel hanya berisi tabel Kategori tanpa tabel Kecamatan, skala rasio kecamatan per wilayah agar sinkron
           const getCatSum = (arr, w, j, katPrefix) => arr
             .filter(x => x.wilayah === w && x.jenis === j && x.kategori.startsWith(katPrefix))
             .reduce((acc, x) => ({ u: acc.u + (Number(x.unit) || 0), rp: acc.rp + (Number(x.total) || 0) }), { u: 0, rp: 0 });
@@ -2565,20 +2757,26 @@
           });
         }
 
-        // Terapkan ke state utama (otomatis memperbarui Ringkasan Eksekutif, Roda 2 & 4, Kategori, Kab/Kota, dan Kecamatan)
-        const updatedWils = [...new Set(newKategori.map(x => x.wilayah))];
-        state.kategori = newKategori;
+        if (!newKategori.length && !newKecamatan.length) {
+          throw new Error('Tabel Kategori Tunggakan maupun Tabel Kecamatan tidak ditemukan pada file Excel ini.');
+        }
+
+        // Terapkan ke state utama
+        if (newKategori.length) state.kategori = newKategori;
         if (newKecamatan.length) state.kecamatan = newKecamatan;
-        state.excelTunggakanSourceFile = `${file.name} (${updatedWils.length} Kab/Kota • Cut-Off ${tglCutoff})`;
+        const updatedWils = [...new Set([...newKategori, ...newKecamatan].map(x => x.wilayah))];
+        const uniqueKecCount = new Set(state.kecamatan.map(x => `${x.wilayah}__${x.kecamatan}`)).size;
+        state.excelTunggakanSourceFile = `${file.name} (${updatedWils.length} Kab/Kota • ${uniqueKecCount} Kecamatan • Cut-Off ${tglCutoff})`;
         updateCutoffDropdown(tglCutoff);
         renderAll();
 
         if (!IS_PREVIEW) {
           await callGAS({ action: 'replaceTunggakanBatch', kategori: state.kategori, kecamatan: state.kecamatan });
         }
-        showToast(`Excel "${file.name}" terbaca (${updatedWils.length} Kab/Kota)! Seluruh menu Ringkasan Eksekutif, Roda 2/4, Kategori, Kab/Kota & Kecamatan diperbarui.`);
+        showToast(`Excel "${file.name}" terbaca (${updatedWils.length} Kab/Kota, ${uniqueKecCount} Kecamatan)! Seluruh dashboard diperbarui.`);
       } catch (err) {
-        stEl.textContent = `Gagal membaca: ${file.name}`;
+        if (stEl) stEl.textContent = `Gagal membaca: ${file.name}`;
+        if (stKecEl) stKecEl.textContent = `Gagal membaca: ${file.name}`;
         showToast('Gagal membaca file Excel: ' + err.message, 'error');
       } finally {
         e.target.value = '';
@@ -2600,10 +2798,31 @@
     }
 
     function renderKecamatanView() {
+      const { wilayah } = getActiveFilters();
       const q = (document.getElementById('search-kec').value || '').trim().toUpperCase();
-      const rows = getAggregatedKecamatan().filter(r => !q || r.kecamatan.includes(q) || r.wilayah.toUpperCase().includes(q));
-      document.getElementById('tbody-view-kecamatan').innerHTML = rows.map(r => `
+      const allProvCount = new Set((state.kecamatan || []).map(x => `${x.wilayah}__${x.kecamatan}`)).size;
+      const allRows = getAggregatedKecamatan();
+      const rows = allRows.filter(r => !q || r.kecamatan.includes(q) || r.wilayah.toUpperCase().includes(q));
+      const totRU = rows.reduce((a, b) => a + (Number(b.r_u) || 0), 0);
+      const totSU = rows.reduce((a, b) => a + (Number(b.s_u) || 0), 0);
+      const totBU = rows.reduce((a, b) => a + (Number(b.b_u) || 0), 0);
+      const totU = rows.reduce((a, b) => a + (Number(b.t_u) || 0), 0);
+      const totRp = rows.reduce((a, b) => a + (Number(b.t_rp) || 0), 0);
+
+      const badge = document.getElementById('kec-count-badge');
+      if (badge) badge.textContent = `${rows.length} Kec`;
+      const stKec = document.getElementById('kec-excel-status');
+      if (stKec) {
+        const filterInfo = wilayah === 'ALL'
+          ? `Menampilkan seluruh ${allRows.length} Kecamatan (6 Kab/Kota)`
+          : `Filter aktif: ${wilayah} (${allRows.length} Kec dari total ${allProvCount} Kec se-Provinsi)`;
+        stKec.innerHTML = `${filterInfo} &bull; ${state.excelTunggakanSourceFile}` +
+          (wilayah !== 'ALL' ? ` <button onclick="document.getElementById('filter-wilayah').value='ALL';renderAll();" class="ml-2 underline text-blue-700 hover:text-blue-900">Tampilkan Semua Wilayah</button>` : '');
+      }
+
+      document.getElementById('tbody-view-kecamatan').innerHTML = rows.map((r, idx) => `
         <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 text-center font-bold text-slate-500">${idx + 1}</td>
           <td class="px-3 py-2 font-bold text-slate-700">${r.wilayah}</td>
           <td class="px-3 py-2 font-bold text-slate-900">${r.kecamatan}</td>
           <td class="px-3 py-2 text-right">${fmtInt(r.r_u)}</td>
@@ -2611,51 +2830,75 @@
           <td class="px-3 py-2 text-right">${fmtInt(r.b_u)}</td>
           <td class="px-3 py-2 text-right font-bold">${fmtInt(r.t_u)}</td>
           <td class="px-3 py-2 text-right font-extrabold text-[#0E2A63]">${fmtRp(r.t_rp)}</td>
-        </tr>`).join('');
+        </tr>`).join('') + `<tr class="bg-blue-50 font-extrabold text-[#0E2A63] border-t-2 border-blue-200">
+          <td colspan="3" class="px-3 py-2.5">TOTAL KESELURUHAN (${rows.length} Kecamatan)</td>
+          <td class="px-3 py-2.5 text-right">${fmtInt(totRU)}</td>
+          <td class="px-3 py-2.5 text-right">${fmtInt(totSU)}</td>
+          <td class="px-3 py-2.5 text-right">${fmtInt(totBU)}</td>
+          <td class="px-3 py-2.5 text-right">${fmtInt(totU)}</td>
+          <td class="px-3 py-2.5 text-right">${fmtRp(totRp)}</td>
+        </tr>`;
     }
 
     // ==================== DATA KEPATUHAN ====================
     function renderKepatuhanView() {
       const { wilayah } = getActiveFilters();
-      const rows = state.kepatuhan.filter(r => wilayah === 'ALL' || r.wilayah === wilayah);
+      const rows = (state.kepatuhan || []).filter(r => wilayah === 'ALL' || r.wilayah === wilayah);
       const totSudah = rows.reduce((a, b) => a + (Number(b.sudah) || 0), 0);
       const totBelum = rows.reduce((a, b) => a + (Number(b.belum) || 0), 0);
       const totLama = rows.reduce((a, b) => a + (Number(b.jmlLama) || 0), 0);
       const totBaru = rows.reduce((a, b) => a + (Number(b.baru) || 0), 0);
       const totObyek = rows.reduce((a, b) => a + (Number(b.jmlObyek) || 0), 0);
 
-      document.getElementById('inp-kp-manual').value = state.manualTotalKepatuhan || '';
+      const inpManual = document.getElementById('inp-kp-manual');
+      if (inpManual && document.activeElement !== inpManual) {
+        inpManual.value = state.manualTotalKepatuhan || '';
+      }
       document.getElementById('kp-kpi-sudah').textContent = fmtInt(totSudah);
       document.getElementById('kp-kpi-belum').textContent = fmtInt(totBelum);
       document.getElementById('kp-kpi-obyek').textContent = fmtInt(totObyek);
-      document.getElementById('kp-kpi-total-pct').textContent = state.manualTotalKepatuhan || 'Isi Manual';
+      document.getElementById('kp-kpi-total-pct').textContent = state.manualTotalKepatuhan ? state.manualTotalKepatuhan : 'Isi Manual';
 
-      const wils = [...new Set(state.kepatuhan.map(x => x.wilayah))];
-      const r4Data = wils.map(w => (state.kepatuhan.find(x => x.wilayah === w && x.kategori === 'Roda 4') || {}).kepatuhan || 0);
-      const r2Data = wils.map(w => (state.kepatuhan.find(x => x.wilayah === w && x.kategori === 'Roda 2') || {}).kepatuhan || 0);
-      destroyChart('kepatuhan');
-      charts.kepatuhan = new Chart(document.getElementById('chart-kepatuhan'), {
-        type: 'bar',
-        data: {
-          labels: wils.map(w => w.replace('Kab. ', '')),
-          datasets: [
-            { label: 'Roda 4 (%)', data: r4Data, backgroundColor: '#2563EB', borderRadius: 6 },
-            { label: 'Roda 2 (%)', data: r2Data, backgroundColor: '#16A34A', borderRadius: 6 }
-          ]
-        },
-        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
+      const wilsChart = WILAYAH_ORDER;
+      const dataR4 = wilsChart.map(w => {
+        const f = state.kepatuhan.find(x => x.wilayah === w && x.kategori === 'Roda 4');
+        return f ? Number(f.kepatuhan) || 0 : 0;
       });
+      const dataR2 = wilsChart.map(w => {
+        const f = state.kepatuhan.find(x => x.wilayah === w && x.kategori === 'Roda 2');
+        return f ? Number(f.kepatuhan) || 0 : 0;
+      });
+
+      destroyChart('kepatuhan');
+      const canvasKp = document.getElementById('chart-kepatuhan');
+      if (canvasKp) {
+        charts.kepatuhan = new Chart(canvasKp, {
+          type: 'bar',
+          data: {
+            labels: wilsChart.map(w => w.replace('Kab. ', '')),
+            datasets: [
+              { label: 'Roda 4 (%)', data: dataR4, backgroundColor: '#2563EB', borderRadius: 6 },
+              { label: 'Roda 2 (%)', data: dataR2, backgroundColor: '#16A34A', borderRadius: 6 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } }
+          }
+        });
+      }
 
       document.getElementById('tbody-kepatuhan').innerHTML = rows.map(r => `
         <tr class="hover:bg-slate-50">
           <td class="px-3 py-2 font-bold text-slate-800">${r.wilayah}</td>
-          <td class="px-3 py-2">${r.kategori}</td>
+          <td class="px-3 py-2 font-semibold ${r.kategori === 'Roda 4' ? 'text-blue-700' : 'text-emerald-700'}">${r.kategori}</td>
           <td class="px-3 py-2 text-right">${fmtInt(r.sudah)}</td>
           <td class="px-3 py-2 text-right">${fmtInt(r.belum)}</td>
           <td class="px-3 py-2 text-right">${fmtInt(r.jmlLama)}</td>
           <td class="px-3 py-2 text-right">${fmtInt(r.baru)}</td>
           <td class="px-3 py-2 text-right font-bold">${fmtInt(r.jmlObyek)}</td>
-          <td class="px-3 py-2 text-right font-extrabold text-blue-700">${fmtPct(r.kepatuhan)}</td>
+          <td class="px-3 py-2 text-right font-extrabold text-[#0E2A63]">${fmtPct(r.kepatuhan)}</td>
           <td class="px-3 py-2 text-center whitespace-nowrap space-x-1">
             <button onclick="editKpRow('${r.id}')" class="px-2 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold">Edit</button>
             <button onclick="deleteKpRow('${r.id}')" class="px-2 py-1 rounded-lg bg-red-100 text-red-700 font-bold">Hapus</button>
@@ -2867,6 +3110,10 @@
       const grand = totPkbP + totPkbD + totBbnP + totBbnD;
       const totScan = rows.reduce((a, b) => a + (Number(b.hariScan) || 0), 0);
 
+      const stEl = document.getElementById('rl-pdf-status');
+      if (stEl && state.realisasiSourceFile) {
+        stEl.textContent = `Sumber aktif: ${state.realisasiSourceFile}`;
+      }
       document.getElementById('inp-rl-target').value = state.targetRealisasi;
       document.getElementById('rl-kpi-pkb').textContent = fmtShortRp(totPkbP);
       document.getElementById('rl-kpi-pkb-pct').textContent = grand > 0 ? fmtPct((totPkbP / grand) * 100) : '0%';
@@ -2938,32 +3185,150 @@
       const stEl = document.getElementById('rl-pdf-status');
       stEl.textContent = `Membaca file: ${file.name}...`;
       try {
-        const { lines } = await extractPdfData(await file.arrayBuffer());
+        const { lines, rawText } = await extractPdfData(await file.arrayBuffer());
         const bulanList = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
         const parseIdInt = s => parseInt(String(s).replace(/[^\d]/g, ''), 10) || 0;
-        const parsed = [];
+        const fullFlat = (lines.join(' ') || rawText).replace(/\s+/g, ' ');
+        const tahunMatch = fullFlat.match(/\b(20\d{2})\b/);
+        const tahunPdf = tahunMatch ? tahunMatch[1] : '2026';
+
+        // Helper: ekstrak 5 nominal Rp, 2 persentase, dan hari scan dari teks 1 baris/blok bulan
+        const parseBulanText = (txt, bln, idx) => {
+          // Buang nama bulan & nomor urut di awal agar tidak ikut terbaca sebagai nominal
+          const cleaned = txt.replace(new RegExp('^.*?' + bln + '\\b', 'i'), '').trim();
+          let nums = (cleaned.match(/Rp\.?\s*[\d.]+/gi) || []).map(parseIdInt);
+          const pctMatches = cleaned.match(/\d+[.,]\d+\s*%/g) || [];
+          const pcts = pctMatches.map(p => parseFloat(p.replace(',', '.')));
+
+          // Fallback jika angka di PDF tidak memakai awalan "Rp"
+          if (nums.length < 5) {
+            const firstPctIdx = cleaned.search(/\d+[.,]\d+\s*%/);
+            const beforePct = firstPctIdx >= 0 ? cleaned.slice(0, firstPctIdx) : cleaned;
+            const rawTokens = (beforePct.match(/\d+(?:\.\d{3})*/g) || []).map(parseIdInt);
+            // Lewati nomor urut bulan (1..12) jika muncul di depan sebelum nominal besar
+            const filtered = rawTokens.length > 5 && rawTokens[0] === idx + 1 ? rawTokens.slice(1) : rawTokens;
+            if (filtered.length >= 5) nums = filtered;
+          }
+
+          if (nums.length < 5) return null;
+
+          // Ambil Hari Scan dari angka bulat setelah tanda '%' terakhir (atau akhir baris)
+          let hariScan = 0;
+          const lastPctIdx = cleaned.lastIndexOf('%');
+          if (lastPctIdx >= 0) {
+            const afterPct = cleaned.slice(lastPctIdx + 1).trim();
+            const mScan = afterPct.match(/\b(\d{1,3})\b/);
+            if (mScan) hariScan = parseInt(mScan[1], 10) || 0;
+          } else {
+            const mEnd = cleaned.match(/(\d{1,3})\s*$/);
+            if (mEnd) hariScan = parseInt(mEnd[1], 10) || 0;
+          }
+
+          const pkbPokok = nums[0];
+          const pkbDenda = nums[1];
+          const bbnkbPokok = nums[2];
+          const bbnkbDenda = nums[3];
+          const totalBulanan = nums[4] || (pkbPokok + pkbDenda + bbnkbPokok + bbnkbDenda);
+
+          return {
+            id: `RL-${idx + 1}`,
+            no: idx + 1,
+            tahun: tahunPdf,
+            bulan: bln,
+            pkbPokok,
+            pkbDenda,
+            bbnkbPokok,
+            bbnkbDenda,
+            totalBulanan,
+            kontribusi: pcts[0] || 0,
+            rasioDenda: pcts[1] || (totalBulanan > 0 ? +(((pkbDenda + bbnkbDenda) / totalBulanan) * 100).toFixed(2) : 0),
+            hariScan
+          };
+        };
+
+        // Tahap 1: Pembacaan per baris (lewati baris judul seperti "Periode: Januari s.d. Desember 2026")
+        const isHeaderLine = l => /PERIODE|S\.D\.|RINGKASAN|RINCIAN|REKAPITULASI|SUMBER|GRAND\s+TOTAL/i.test(l);
+        const parsedMap = new Map();
+
         bulanList.forEach((bln, idx) => {
-          const line = lines.find(l => l.toLowerCase().includes(bln.toLowerCase()));
-          if (line) {
-            const rpNums = (line.match(/Rp\s*[\d.]+/gi) || []).map(parseIdInt);
-            const pcts = (line.match(/\d+[.,]\d+\s*%/g) || []).map(p => parseFloat(p.replace(',', '.')));
-            const lastInt = line.match(/(\d+)\s*$/);
-            if (rpNums.length >= 5) {
-              parsed.push({
-                id: `RL-${idx + 1}`, no: idx + 1, tahun: '2026', bulan: bln,
-                pkbPokok: rpNums[0], pkbDenda: rpNums[1], bbnkbPokok: rpNums[2], bbnkbDenda: rpNums[3],
-                totalBulanan: rpNums[4], kontribusi: pcts[0] || 0, rasioDenda: pcts[1] || 0,
-                hariScan: lastInt ? parseInt(lastInt[1], 10) : 0
-              });
+          const reBln = new RegExp('\\b' + bln + '\\b', 'i');
+          for (let i = 0; i < lines.length; i++) {
+            const ln = lines[i];
+            if (!reBln.test(ln) || isHeaderLine(ln)) continue;
+            // Coba baca baris tunggal; jika terpecah ke baris berikutnya, gabungkan dengan 1 baris di bawahnya
+            let item = parseBulanText(ln, bln, idx);
+            if (!item && i + 1 < lines.length && !/TOTAL/i.test(lines[i + 1])) {
+              item = parseBulanText(ln + ' ' + lines[i + 1], bln, idx);
+            }
+            if (item) {
+              parsedMap.set(bln, item);
+              break;
             }
           }
         });
-        if (!parsed.length) throw new Error('Rincian bulanan STS tidak ditemukan pada PDF.');
+
+        // Tahap 2: Fallback blok teks datar jika masih ada bulan yang belum terbaca
+        if (parsedMap.size < 12) {
+          const upperFlat = fullFlat.toUpperCase();
+          let startOffset = 0;
+          const markers = ['HARI SCAN', 'RASIO DENDA', 'RINCIAN REKAPITULASI BULANAN', 'GRAND TOTAL'];
+          markers.forEach(mk => {
+            const pos = upperFlat.lastIndexOf(mk);
+            if (pos > startOffset) startOffset = pos + mk.length;
+          });
+          const bodyFlat = fullFlat.slice(startOffset);
+
+          const positions = bulanList
+            .map((bln, idx) => ({ bln, idx, pos: bodyFlat.search(new RegExp('\\b' + bln + '\\b', 'i')) }))
+            .filter(x => x.pos >= 0)
+            .sort((a, b) => a.pos - b.pos);
+
+          const totalPos = bodyFlat.search(/\bTOTAL\s+KESELURUHAN\b|\bGRAND\s+TOTAL\b/i);
+
+          positions.forEach((p, i) => {
+            if (parsedMap.has(p.bln)) return;
+            let endPos = i + 1 < positions.length ? positions[i + 1].pos : bodyFlat.length;
+            if (totalPos > p.pos && totalPos < endPos) endPos = totalPos;
+            const chunk = bodyFlat.slice(p.pos, endPos);
+            const item = parseBulanText(chunk, p.bln, p.idx);
+            if (item) parsedMap.set(p.bln, item);
+          });
+        }
+
+        if (parsedMap.size === 0) {
+          throw new Error('Rincian bulanan STS tidak ditemukan pada PDF ini. Pastikan file berisi teks tabel.');
+        }
+
+        // Susun lengkap 12 bulan (bulan yang belum ada transaksi diisi 0)
+        const parsed = bulanList.map((bln, idx) => parsedMap.get(bln) || {
+          id: `RL-${idx + 1}`, no: idx + 1, tahun: tahunPdf, bulan: bln,
+          pkbPokok: 0, pkbDenda: 0, bbnkbPokok: 0, bbnkbDenda: 0,
+          totalBulanan: 0, kontribusi: 0, rasioDenda: 0, hariScan: 0
+        });
+
+        // Hitung ulang kontribusi (%) jika belum terisi dari PDF
+        const grandSum = parsed.reduce((a, b) => a + b.totalBulanan, 0);
+        if (grandSum > 0) {
+          parsed.forEach(r => {
+            if (!r.kontribusi && r.totalBulanan > 0) {
+              r.kontribusi = +((r.totalBulanan / grandSum) * 100).toFixed(2);
+            }
+          });
+        }
+
         state.realisasi = parsed;
-        stEl.textContent = `Berhasil dibaca: ${file.name}`;
+        state.realisasiSourceFile = `${file.name} (${parsedMap.size} bulan • Grand Total: ${fmtShortRp(grandSum)})`;
         renderAll();
-        if (!IS_PREVIEW) await callGAS({ action: 'replaceRealisasi', data: parsed, targetRealisasi: state.targetRealisasi });
-        showToast(`PDF Realisasi STS "${file.name}" berhasil dibaca (${parsed.length} bulan).`);
+
+        if (!IS_PREVIEW) {
+          try {
+            await callGAS({ action: 'replaceRealisasi', data: parsed, targetRealisasi: state.targetRealisasi });
+          } catch (syncErr) {
+            showToast('PDF terbaca, namun gagal sinkron ke Google Sheets: ' + syncErr.message, 'error');
+            return;
+          }
+        }
+        showToast(`PDF Realisasi STS "${file.name}" berhasil dibaca (${parsedMap.size} bulan • ${fmtShortRp(grandSum)}).`);
       } catch (err) {
         stEl.textContent = `Gagal membaca: ${file.name}`;
         showToast('Gagal membaca PDF Realisasi: ' + err.message, 'error');

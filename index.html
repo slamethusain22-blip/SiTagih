@@ -1457,7 +1457,7 @@
     //<![CDATA[
     // ==================== KONFIGURASI BACKEND ====================
     const IS_PREVIEW = false; // Ubah ke false jika sudah deploy Code.gs ke Google Apps Script
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbzLBsAe5ybhN6ZQ-V4mpY35AEGR5rUgWo4NkAkXE7go2HJ0n-C16sB8SEIo0bQq-brh/exec';
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbxXJIrvQw1cZqfVtUq93y0UnVhJvBOAeEZjnDu8KXmNmW_omldcsJieqjPkf_xprdzk/exec';
     const LOCAL_STORAGE_KEY = 'SITAGIH_BAPENDA_GTLO_V26';
 
     const WILAYAH_ORDER = [
@@ -3720,7 +3720,7 @@
       const t = Number(target) || 0;
       const r = Number(realisasi) || 0;
       const pct = t > 0 ? (r / t) * 100 : 0;
-      const sisaLebih = t - r; // Positif = Sisa Target, Negatif = Lebih Target
+      const sisaLebih = r - t; // Positif = Lebih Target (Hijau), Negatif = Sisa Target (Merah)
       const pctSisaLebih = t > 0 ? (sisaLebih / t) * 100 : 0;
       return { target: t, realisasi: r, pct, sisaLebih, pctSisaLebih };
     }
@@ -3742,7 +3742,7 @@
       document.getElementById('pad-kpi-realisasi').textContent = fmtShortRp(totM.realisasi);
       document.getElementById('pad-kpi-realisasi-full').textContent = fmtRpDec(totM.realisasi);
       document.getElementById('pad-kpi-sisa').textContent = fmtShortRp(totM.sisaLebih);
-      document.getElementById('pad-kpi-sisa-pct').textContent = `${fmtPct(totM.pctSisaLebih)} (${totM.sisaLebih <= 0 ? 'Lebih Target' : 'Sisa Target'})`;
+      document.getElementById('pad-kpi-sisa-pct').textContent = `${fmtPct(totM.pctSisaLebih)} (${totM.sisaLebih >= 0 ? 'Lebih Target' : 'Sisa Target'})`;
       document.getElementById('pad-kpi-pct').textContent = fmtPct(totM.pct);
       document.getElementById('pad-kpi-bar').style.width = `${Math.min(100, Math.max(0, totM.pct)).toFixed(1)}%`;
       const achievedCount = rows.filter(x => (Number(x.target) || 0) > 0 && (Number(x.realisasi) || 0) >= (Number(x.target) || 0)).length;
@@ -3846,7 +3846,7 @@
       // Tabel Rekapitulasi Realisasi PAD
       document.getElementById('tbody-realisasi-pad').innerHTML = rows.map((r, idx) => {
         const m = calcPadMetrics(r.target, r.realisasi);
-        const sisaCls = m.sisaLebih <= 0 ? 'text-emerald-700 font-bold' : 'text-red-600 font-semibold';
+        const sisaCls = m.sisaLebih >= 0 ? 'text-emerald-700 font-bold' : 'text-red-600 font-semibold';
         const pctCls = m.pct >= 100 ? 'text-emerald-700' : m.pct >= 75 ? 'text-blue-700' : 'text-amber-700';
         return `<tr class="hover:bg-slate-50">
           <td class="px-3 py-2 text-center font-bold text-slate-500">${idx + 1}</td>
@@ -3867,8 +3867,8 @@
         <td class="px-3 py-2.5 text-right">${fmtRpDec(totM.target)}</td>
         <td class="px-3 py-2.5 text-right">${fmtRpDec(totM.realisasi)}</td>
         <td class="px-3 py-2.5 text-right text-blue-700">${fmtPct(totM.pct)}</td>
-        <td class="px-3 py-2.5 text-right ${totM.sisaLebih <= 0 ? 'text-emerald-700' : 'text-red-700'}">${fmtRpDec(totM.sisaLebih)}</td>
-        <td class="px-3 py-2.5 text-right ${totM.sisaLebih <= 0 ? 'text-emerald-700' : 'text-red-700'}">${fmtPct(totM.pctSisaLebih)}</td>
+        <td class="px-3 py-2.5 text-right ${totM.sisaLebih >= 0 ? 'text-emerald-700' : 'text-red-700'}">${fmtRpDec(totM.sisaLebih)}</td>
+        <td class="px-3 py-2.5 text-right ${totM.sisaLebih >= 0 ? 'text-emerald-700' : 'text-red-700'}">${fmtPct(totM.pctSisaLebih)}</td>
         <td></td>
       </tr>`;
     }

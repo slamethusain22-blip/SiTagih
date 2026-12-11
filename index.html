@@ -554,41 +554,6 @@
                   <label class="block text-xs font-bold text-slate-700 mb-1">Denda PKB (Rp)</label>
                   <input id="inp-kat-denda" type="number" min="0" required="required" placeholder="0" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
                 </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Kabupaten/Kota</label>
-                  <select id="inp-kat-wil" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl">
-                    <option value="Kota Gorontalo">Kota Gorontalo</option>
-                    <option value="Kab. Gorontalo">Kab. Gorontalo</option>
-                    <option value="Kab. Pohuwato">Kab. Pohuwato</option>
-                    <option value="Kab. Boalemo">Kab. Boalemo</option>
-                    <option value="Kab. Bone Bolango">Kab. Bone Bolango</option>
-                    <option value="Kab. Gorontalo Utara">Kab. Gorontalo Utara</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Kategori Tunggakan</label>
-                  <select id="inp-kat-nama" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl">
-                    <option value="Ringan (1 s/d 5 Tahun)">Ringan (1 s/d 5 Tahun)</option>
-                    <option value="Sedang (> 5 s/d 10 Tahun)">Sedang (&gt; 5 s/d 10 Tahun)</option>
-                    <option value="Berat (> 10 s/d 20 Tahun)">Berat (&gt; 10 s/d 20 Tahun)</option>
-                    <option value="Sangat Berat (> 20 Tahun)">Sangat Berat (&gt; 20 Tahun)</option>
-                    <option value="Kurang dari 1 Tahun (< 1 Thn)">Kurang dari 1 Tahun (&lt; 1 Thn)</option>
-                    <option value="Belum Jatuh Tempo (< 0 Thn)">Belum Jatuh Tempo (&lt; 0 Thn)</option>
-                    <option value="Tanggal Tidak Valid">Tanggal Tidak Valid</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Jumlah Unit</label>
-                  <input id="inp-kat-unit" type="number" min="0" required placeholder="0" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Pokok PKB (Rp)</label>
-                  <input id="inp-kat-pokok" type="number" min="0" required placeholder="0" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Denda PKB (Rp)</label>
-                  <input id="inp-kat-denda" type="number" min="0" required placeholder="0" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" />
-                </div>
                 <div class="sm:col-span-2 lg:col-span-6 flex justify-end">
                   <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#0E2A63] hover:bg-[#163B82] text-white text-xs font-bold flex items-center gap-2">
                     <i data-lucide="save" class="w-4 h-4"></i><span>Simpan Data Kategori</span>
@@ -647,21 +612,6 @@
                 <div class="sm:col-span-2">
                   <label class="block text-xs font-bold text-slate-700 mb-1">Nama Kecamatan</label>
                   <input id="inp-kec-nama" type="text" required="required" placeholder="CONTOH: KOTA TENGAH" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl uppercase" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Kabupaten/Kota</label>
-                  <select id="inp-kec-wil" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl">
-                    <option value="Kota Gorontalo">Kota Gorontalo</option>
-                    <option value="Kab. Gorontalo">Kab. Gorontalo</option>
-                    <option value="Kab. Pohuwato">Kab. Pohuwato</option>
-                    <option value="Kab. Boalemo">Kab. Boalemo</option>
-                    <option value="Kab. Bone Bolango">Kab. Bone Bolango</option>
-                    <option value="Kab. Gorontalo Utara">Kab. Gorontalo Utara</option>
-                  </select>
-                </div>
-                <div class="sm:col-span-2">
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Nama Kecamatan</label>
-                  <input id="inp-kec-nama" type="text" required placeholder="CONTOH: KOTA TENGAH" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl uppercase" />
                 </div>
                 <div><label class="block text-xs font-bold text-slate-700 mb-1">Ringan (Unit)</label><input id="inp-kec-ru" type="number" min="0" value="0" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" /></div>
                 <div><label class="block text-xs font-bold text-slate-700 mb-1">Ringan (Rp)</label><input id="inp-kec-rrp" type="number" min="0" value="0" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl" /></div>
@@ -1334,14 +1284,6 @@
                   <label class="block text-xs font-bold text-slate-700 mb-1">Realisasi (Rp)</label>
                   <input id="inp-pad-nominal" type="number" step="any" min="0" required="required" placeholder="0" class="w-full px-3 py-2.5 text-xs font-bold border border-slate-300 rounded-xl focus:border-blue-600 outline-none tabular-nums" />
                 </div>
-                <div class="md:col-span-3">
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Target (Rp)</label>
-                  <input id="inp-pad-target" type="number" step="any" min="0" required placeholder="0" class="w-full px-3 py-2.5 text-xs font-bold border border-slate-300 rounded-xl focus:border-blue-600 outline-none tabular-nums" />
-                </div>
-                <div class="md:col-span-3">
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Realisasi (Rp)</label>
-                  <input id="inp-pad-nominal" type="number" step="any" min="0" required placeholder="0" class="w-full px-3 py-2.5 text-xs font-bold border border-slate-300 rounded-xl focus:border-blue-600 outline-none tabular-nums" />
-                </div>
                 <div class="md:col-span-2 flex gap-2">
                   <button type="submit" class="w-full px-4 py-2.5 rounded-xl bg-[#0E2A63] hover:bg-[#163B82] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow transition">
                     <i data-lucide="save" class="w-4 h-4"></i><span>Simpan</span>
@@ -1442,10 +1384,6 @@
                   <label class="block text-xs font-bold text-slate-700 mb-1">Deskripsi</label>
                   <textarea id="inp-alt-desk" rows="2" required="required" placeholder="Deskripsi singkat..." class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl"></textarea>
                 </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Deskripsi</label>
-                  <textarea id="inp-alt-desk" rows="2" required placeholder="Deskripsi singkat..." class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl"></textarea>
-                </div>
                 <button type="submit" class="px-4 py-2 rounded-xl bg-[#0E2A63] hover:bg-[#163B82] text-white text-xs font-bold">Tambah Catatan</button>
               </form>
             </div>
@@ -1519,7 +1457,7 @@
     //<![CDATA[
     // ==================== KONFIGURASI BACKEND ====================
     const IS_PREVIEW = false; // Ubah ke false jika sudah deploy Code.gs ke Google Apps Script
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbz9OtRlIWgNcUL1BeF5_4tA2qETvMHSd692MRrvpTgmZaF-L7YUFVxPYa_I_edKLBLPaw/exec';
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbzLBsAe5ybhN6ZQ-V4mpY35AEGR5rUgWo4NkAkXE7go2HJ0n-C16sB8SEIo0bQq-brh/exec';
     const LOCAL_STORAGE_KEY = 'SITAGIH_BAPENDA_GTLO_V26';
 
     const WILAYAH_ORDER = [
@@ -3829,15 +3767,49 @@
           data: {
             labels: shortLabels,
             datasets: [
-              { label: 'Target (Miliar Rp)', data: rows.map(r => +((Number(r.target) || 0) / 1e9).toFixed(2)), backgroundColor: '#CBD5E1', borderRadius: 5 },
-              { label: 'Realisasi (Miliar Rp)', data: rows.map(r => +((Number(r.realisasi) || 0) / 1e9).toFixed(2)), backgroundColor: '#0E2A63', borderRadius: 5 }
+              {
+                label: 'Target (Miliar Rp)',
+                data: rows.map(r => (Number(r.target) || 0) / 1e9),
+                backgroundColor: '#94A3B8',
+                borderRadius: 5,
+                minBarLength: 10
+              },
+              {
+                label: 'Realisasi (Miliar Rp)',
+                data: rows.map(r => (Number(r.realisasi) || 0) / 1e9),
+                backgroundColor: '#0E2A63',
+                borderRadius: 5,
+                minBarLength: 10
+              }
             ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { position: 'top', labels: { font: { size: 11 } } } },
-            scales: { x: { ticks: { font: { size: 10 } } }, y: { beginAtZero: true } }
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { position: 'top', labels: { font: { size: 11 } } },
+              tooltip: {
+                callbacks: {
+                  title: items => {
+                    const idx = items[0] ? items[0].dataIndex : 0;
+                    return rows[idx] ? rows[idx].uraian : '';
+                  },
+                  label: ctx => {
+                    const idx = ctx.dataIndex;
+                    const rawVal = ctx.datasetIndex === 0
+                      ? (Number(rows[idx]?.target) || 0)
+                      : (Number(rows[idx]?.realisasi) || 0);
+                    const lbl = ctx.datasetIndex === 0 ? 'Target' : 'Realisasi';
+                    return `${lbl}: ${fmtShortRp(rawVal)} (${fmtRpDec(rawVal)})`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { ticks: { font: { size: 10 } } },
+              y: { beginAtZero: true, ticks: { callback: v => v + ' M' } }
+            }
           }
         });
       }

@@ -296,14 +296,48 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <!-- Filter Cut-off -->
-            <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
-              <i data-lucide="calendar" class="w-4 h-4 text-slate-500"></i>
-              <div class="leading-tight">
-                <div class="text-[9px] font-bold text-slate-400 uppercase">Cut-Off</div>
-                <select id="filter-tanggal" onchange="renderAll()" class="bg-transparent text-xs font-extrabold text-slate-800 outline-none cursor-pointer">
-                  <option value="2026-11-06">6 November 2026</option>
-                </select>
+            <!-- Filter Cut-off (Kalender Pop-up Interaktif) -->
+            <div id="cutoff-picker-wrap" class="relative">
+              <button type="button" onclick="toggleCutoffCalendar(event)" title="Klik untuk memilih tanggal Cut-Off dari kalender"
+                      class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 cursor-pointer transition select-none text-left">
+                <i data-lucide="calendar" class="w-4 h-4 text-[#0E2A63] shrink-0"></i>
+                <div class="leading-tight">
+                  <div class="text-[9px] font-bold text-slate-400 uppercase">Cut-Off</div>
+                  <div class="flex items-center gap-1 text-xs font-extrabold text-slate-800">
+                    <span id="filter-tanggal-label">6 November 2026</span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500"></i>
+                  </div>
+                </div>
+              </button>
+              <input id="filter-tanggal" type="hidden" value="2026-11-06" />
+
+              <!-- Pop-up Kalender -->
+              <div id="cutoff-calendar-popover" onclick="event.stopPropagation()"
+                   class="hidden absolute right-0 top-full mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3.5 z-50">
+                <div class="flex items-center justify-between gap-1.5 mb-3">
+                  <button type="button" onclick="shiftCutoffCalMonth(-1)"
+                          class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold flex items-center justify-center transition">‹</button>
+                  <div class="flex items-center gap-1 flex-1 justify-center">
+                    <select id="cal-month-select" onchange="onCutoffCalSelectChange()"
+                            class="px-2 py-1 text-xs font-extrabold text-[#0E2A63] bg-slate-50 border border-slate-200 rounded-lg outline-none cursor-pointer"></select>
+                    <select id="cal-year-select" onchange="onCutoffCalSelectChange()"
+                            class="px-2 py-1 text-xs font-extrabold text-[#0E2A63] bg-slate-50 border border-slate-200 rounded-lg outline-none cursor-pointer"></select>
+                  </div>
+                  <button type="button" onclick="shiftCutoffCalMonth(1)"
+                          class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold flex items-center justify-center transition">›</button>
+                </div>
+
+                <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-extrabold text-slate-400 uppercase mb-1.5">
+                  <div class="text-red-500">Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div class="text-blue-600">Sab</div>
+                </div>
+                <div id="cutoff-cal-days" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
+
+                <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100">
+                  <button type="button" onclick="selectCutoffToday()"
+                          class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold transition">Hari Ini</button>
+                  <button type="button" onclick="closeCutoffCalendar()"
+                          class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold transition">Tutup</button>
+                </div>
               </div>
             </div>
 
@@ -1475,8 +1509,8 @@
   <script type="text/javascript">
     //<![CDATA[
     // ==================== KONFIGURASI BACKEND ====================
-    const IS_PREVIEW = false; // Ubah ke false jika sudah deploy Code.gs ke Google Apps Script
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycby1UF_7_EouWG6dSA4Em7rd9ojLw0WdhHDpt9wRzHkwhBrLmu_ITdCWgFrGdrf6y1Q8ow/exec';
+    const IS_PREVIEW = true; // Ubah ke false jika sudah deploy Code.gs ke Google Apps Script
+    const GAS_URL = 'PASTE_URL_WEB_APP_GAS_ANDA_DI_SINI';
     const LOCAL_STORAGE_KEY = 'SITAGIH_BAPENDA_GTLO_V26';
 
     const WILAYAH_ORDER = [
@@ -1729,6 +1763,7 @@
 
     // ==================== STATE APLIKASI ====================
     const state = {
+      cutoffTanggal: '2026-11-06',
       kategori: buildInitialKategori(),
       kecamatan: buildInitialKecamatan(),
       excelTunggakanSourceFile: 'Data Awal 6 Kabupaten/Kota (Cut-Off 6 November 2026)',
@@ -1752,9 +1787,12 @@
     let activeDataTab = 'kategori';
     let activeRealisasiTab = 'sts';
     let confirmCallback = null;
+    let calViewYear = 2026;
+    let calViewMonth = 10; // 0-indexed (10 = November)
     const charts = {};
+    const CAL_BULAN_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 
-    // ==================== FORMATTER & UTILITAS ====================
+    // ==================== HELPER FORMAT ====================
     function fmtInt(n) {
       return Math.round(Number(n) || 0).toLocaleString('id-ID');
     }
@@ -1782,6 +1820,130 @@
     function normalizeTanggal(t) {
       if (!t) return '2026-11-06';
       return String(t).replace(/^'/, '').slice(0, 10);
+    }
+    function fmtTanggalId(isoDate) {
+      const clean = normalizeTanggal(isoDate);
+      const parts = clean.split('-');
+      if (parts.length !== 3) return '6 November 2026';
+      const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      if (isNaN(dt.getTime())) return '6 November 2026';
+      return dt.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+    function initCutoffCalDropdowns() {
+      const mSel = document.getElementById('cal-month-select');
+      const ySel = document.getElementById('cal-year-select');
+      if (mSel && !mSel.options.length) {
+        mSel.innerHTML = CAL_BULAN_ID.map((b, i) => `<option value="${i}">${b}</option>`).join('');
+      }
+      if (ySel && !ySel.options.length) {
+        let opts = '';
+        for (let y = 2020; y <= 2032; y++) opts += `<option value="${y}">${y}</option>`;
+        ySel.innerHTML = opts;
+      }
+    }
+    function renderCutoffCalendar() {
+      initCutoffCalDropdowns();
+      const mSel = document.getElementById('cal-month-select');
+      const ySel = document.getElementById('cal-year-select');
+      const grid = document.getElementById('cutoff-cal-days');
+      if (!grid) return;
+      if (mSel) mSel.value = String(calViewMonth);
+      if (ySel) ySel.value = String(calViewYear);
+
+      const selectedIso = normalizeTanggal(state.cutoffTanggal || '2026-11-06');
+      const now = new Date();
+      const pad2 = n => String(n).padStart(2, '0');
+      const todayIso = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+
+      const firstDay = new Date(calViewYear, calViewMonth, 1).getDay();
+      const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+      let html = '';
+
+      for (let i = 0; i < firstDay; i++) {
+        html += '<div></div>';
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${calViewYear}-${pad2(calViewMonth + 1)}-${pad2(d)}`;
+        const isSelected = iso === selectedIso;
+        const isToday = iso === todayIso;
+        const dow = (firstDay + d - 1) % 7;
+        let cls = 'h-8 rounded-lg font-bold transition flex items-center justify-center cursor-pointer ';
+        if (isSelected) {
+          cls += 'bg-[#0E2A63] text-white shadow';
+        } else if (isToday) {
+          cls += 'bg-amber-100 text-amber-900 border border-amber-400 hover:bg-amber-200';
+        } else if (dow === 0) {
+          cls += 'text-red-600 hover:bg-red-50';
+        } else {
+          cls += 'text-slate-700 hover:bg-blue-50 hover:text-blue-700';
+        }
+        html += `<button type="button" onclick="pickCutoffDate('${iso}')" class="${cls}">${d}</button>`;
+      }
+      grid.innerHTML = html;
+    }
+    function toggleCutoffCalendar(ev) {
+      if (ev) ev.stopPropagation();
+      const pop = document.getElementById('cutoff-calendar-popover');
+      if (!pop) return;
+      const willOpen = pop.classList.contains('hidden');
+      if (willOpen) {
+        const parts = normalizeTanggal(state.cutoffTanggal || '2026-11-06').split('-');
+        calViewYear = Number(parts[0]) || 2026;
+        calViewMonth = Math.max(0, Math.min(11, (Number(parts[1]) || 11) - 1));
+        renderCutoffCalendar();
+        pop.classList.remove('hidden');
+      } else {
+        pop.classList.add('hidden');
+      }
+    }
+    function closeCutoffCalendar() {
+      const pop = document.getElementById('cutoff-calendar-popover');
+      if (pop) pop.classList.add('hidden');
+    }
+    function shiftCutoffCalMonth(delta) {
+      calViewMonth += delta;
+      if (calViewMonth < 0) { calViewMonth = 11; calViewYear--; }
+      else if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; }
+      renderCutoffCalendar();
+    }
+    function onCutoffCalSelectChange() {
+      const mSel = document.getElementById('cal-month-select');
+      const ySel = document.getElementById('cal-year-select');
+      if (mSel) calViewMonth = Number(mSel.value);
+      if (ySel) calViewYear = Number(ySel.value);
+      renderCutoffCalendar();
+    }
+    function pickCutoffDate(iso) {
+      closeCutoffCalendar();
+      onCutoffDateChange(iso);
+    }
+    function selectCutoffToday() {
+      const now = new Date();
+      const pad2 = n => String(n).padStart(2, '0');
+      const iso = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+      pickCutoffDate(iso);
+    }
+    function applyCutoffDateUI(isoDate) {
+      const val = normalizeTanggal(isoDate || state.cutoffTanggal || '2026-11-06');
+      state.cutoffTanggal = val;
+      const inp = document.getElementById('filter-tanggal');
+      if (inp && inp.value !== val) inp.value = val;
+      const lbl = document.getElementById('filter-tanggal-label');
+      if (lbl) lbl.textContent = fmtTanggalId(val);
+    }
+    function onCutoffDateChange(val) {
+      if (!val) return;
+      applyCutoffDateUI(val);
+      const excelTgl = document.getElementById('inp-kat-excel-tgl');
+      if (excelTgl) excelTgl.value = state.cutoffTanggal;
+      const katId = document.getElementById('inp-kat-id');
+      const katTgl = document.getElementById('inp-kat-tgl');
+      if (katTgl && (!katId || !katId.value)) katTgl.value = state.cutoffTanggal;
+      const kecId = document.getElementById('inp-kec-id');
+      const kecTgl = document.getElementById('inp-kec-tgl');
+      if (kecTgl && (!kecId || !kecId.value)) kecTgl.value = state.cutoffTanggal;
+      renderAll();
+      showToast(`Tanggal Cut-Off diatur ke ${fmtTanggalId(state.cutoffTanggal)}.`, 'info');
     }
     function showToast(msg, type = 'success') {
       const box = document.getElementById('toast-box');
@@ -1816,6 +1978,7 @@
         const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
         if (!raw) return;
         const s = JSON.parse(raw);
+        if (s.cutoffTanggal) state.cutoffTanggal = normalizeTanggal(s.cutoffTanggal);
         if (Array.isArray(s.kategori) && s.kategori.length) state.kategori = s.kategori;
         if (Array.isArray(s.kecamatan) && s.kecamatan.length) {
           // Otomatis upgrade jika cache browser masih menyimpan 26 kecamatan seed lama
@@ -1889,6 +2052,8 @@
     }
     function resetLocalStorageData() {
       localStorage.removeItem(LOCAL_STORAGE_KEY);
+      state.cutoffTanggal = '2026-11-06';
+      applyCutoffDateUI(state.cutoffTanggal);
       state.kategori = buildInitialKategori();
       state.kecamatan = buildInitialKecamatan();
       state.excelTunggakanSourceFile = 'Data Awal 6 Kabupaten/Kota (Cut-Off 6 November 2026)';
@@ -4211,6 +4376,71 @@
     }
 
     // ==================== EXPORT PDF & EXCEL ====================
+    function buildPadReportRows() {
+      const rows = Array.isArray(state.realisasiPad) && state.realisasiPad.length
+        ? state.realisasiPad
+        : INITIAL_REALISASI_PAD;
+
+      const isPajak = (u) => {
+        const up = String(u || '').toUpperCase();
+        return /(PAJAK|PKB|BBNKB|PBBKB|OPSEN|MBLB)/.test(up) && !/(RETRIBUSI|KEKAYAAN|LAIN-LAIN)/.test(up);
+      };
+
+      const pajakRows = rows.filter(r => isPajak(r.uraian));
+      const nonPajakRows = rows.filter(r => !isPajak(r.uraian));
+
+      const totTarget = rows.reduce((a, b) => a + (Number(b.target) || 0), 0);
+      const totReal = rows.reduce((a, b) => a + (Number(b.realisasi) || 0), 0);
+      const totM = calcPadMetrics(totTarget, totReal);
+
+      const out = [{
+        no: '',
+        uraian: 'PAD (TOTAL PENDAPATAN ASLI DAERAH)',
+        metrics: totM,
+        rowType: 'total'
+      }];
+
+      if (pajakRows.length && nonPajakRows.length) {
+        const pjTarget = pajakRows.reduce((a, b) => a + (Number(b.target) || 0), 0);
+        const pjReal = pajakRows.reduce((a, b) => a + (Number(b.realisasi) || 0), 0);
+        out.push({
+          no: '',
+          uraian: 'Pajak Daerah',
+          metrics: calcPadMetrics(pjTarget, pjReal),
+          rowType: 'subtotal'
+        });
+
+        let seq = 1;
+        pajakRows.forEach(r => {
+          out.push({
+            no: seq++,
+            uraian: r.uraian,
+            metrics: calcPadMetrics(r.target, r.realisasi),
+            rowType: 'detail'
+          });
+        });
+        nonPajakRows.forEach(r => {
+          out.push({
+            no: seq++,
+            uraian: r.uraian,
+            metrics: calcPadMetrics(r.target, r.realisasi),
+            rowType: 'detail'
+          });
+        });
+      } else {
+        rows.forEach((r, i) => {
+          out.push({
+            no: i + 1,
+            uraian: r.uraian,
+            metrics: calcPadMetrics(r.target, r.realisasi),
+            rowType: 'detail'
+          });
+        });
+      }
+
+      return out;
+    }
+
     function exportPDF(scope = 'all') {
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
@@ -4222,12 +4452,20 @@
       doc.text(`Dicetak pada: ${new Date().toLocaleString('id-ID')}`, 40, 52);
 
       let startY = 70;
-      const addTable = (title, head, body) => {
+      const addTable = (title, head, body, extraOpts = {}) => {
         if (startY > 470) { doc.addPage(); startY = 45; }
         doc.setFontSize(11);
         doc.setTextColor(14, 42, 99);
         doc.text(title, 40, startY);
-        doc.autoTable({ startY: startY + 8, head: [head], body, theme: 'grid', styles: { fontSize: 8 }, headStyles: { fillColor: [14, 42, 99] } });
+        doc.autoTable({
+          startY: startY + 8,
+          head: [head],
+          body,
+          theme: 'grid',
+          styles: { fontSize: 8 },
+          headStyles: { fillColor: [14, 42, 99] },
+          ...extraOpts
+        });
         startY = doc.lastAutoTable.finalY + 24;
       };
 
@@ -4261,11 +4499,51 @@
           state.samsatRekap.rows.map(r => [r.no, r.bulan, fmtInt(r.pkb), r.pctPkb, fmtInt(r.bbnkb), r.pctBbnkb]));
       }
       if (scope === 'all' || scope === 'pad') {
-        addTable('8. REKAPITULASI REALISASI PAD (TARGET VS REALISASI)', ['No', 'Uraian / Jenis PAD', 'Target (Rp)', 'Realisasi (Rp)', '%', 'Sisa / Lebih Target (Rp)', '% Sisa / Lebih'],
-          (state.realisasiPad || []).map((r, i) => {
-            const m = calcPadMetrics(r.target, r.realisasi);
-            return [i + 1, r.uraian, fmtRp(m.target), fmtRp(m.realisasi), fmtPct(m.pct), fmtRp(m.sisaLebih), fmtPct(m.pctSisaLebih)];
-          }));
+        const padReport = buildPadReportRows();
+        addTable(
+          '8. REKAPITULASI REALISASI PAD (TARGET VS REALISASI)',
+          ['No', 'Jenis Pajak / Uraian PAD', 'Target (Rp)', 'Realisasi (Rp)', '%', 'Sisa / Lebih Target (Rp)', '% Sisa / Lebih'],
+          padReport.map(item => {
+            const m = item.metrics;
+            return [
+              item.no,
+              item.uraian,
+              fmtRpDec(m.target),
+              fmtRpDec(m.realisasi),
+              fmtPct(m.pct),
+              fmtRpDec(m.sisaLebih),
+              fmtPct(m.pctSisaLebih)
+            ];
+          }),
+          {
+            columnStyles: {
+              0: { halign: 'center', cellWidth: 28 },
+              2: { halign: 'right' },
+              3: { halign: 'right' },
+              4: { halign: 'right' },
+              5: { halign: 'right' },
+              6: { halign: 'right' }
+            },
+            didParseCell: (data) => {
+              if (data.section !== 'body') return;
+              const item = padReport[data.row.index];
+              if (!item) return;
+              if (item.rowType === 'total') {
+                data.cell.styles.fillColor = [219, 234, 254];
+                data.cell.styles.textColor = [14, 42, 99];
+                data.cell.styles.fontStyle = 'bold';
+              } else if (item.rowType === 'subtotal') {
+                data.cell.styles.fillColor = [241, 245, 249];
+                data.cell.styles.textColor = [15, 23, 42];
+                data.cell.styles.fontStyle = 'bold';
+              }
+              if (data.column.index === 5 || data.column.index === 6) {
+                data.cell.styles.textColor = item.metrics.sisaLebih >= 0 ? [4, 120, 87] : [220, 38, 38];
+                data.cell.styles.fontStyle = 'bold';
+              }
+            }
+          }
+        );
       }
 
       doc.save(`Laporan_SITAGIH_${scope}_2026.pdf`);
@@ -4282,19 +4560,33 @@
       if (scope === 'all' || scope === 'realisasi') XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.realisasi), 'Data_Realisasi_STS');
       if (scope === 'all' || scope === 'samsat') XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.samsatRekap.rows), 'Realisasi_SAMSAT');
       if (scope === 'all' || scope === 'pad') {
-        const padExport = (state.realisasiPad || []).map((r, i) => {
-          const m = calcPadMetrics(r.target, r.realisasi);
-          return {
-            No: i + 1,
-            Uraian: r.uraian,
-            Target: m.target,
-            Realisasi: m.realisasi,
-            Persen_Capaian: +m.pct.toFixed(2),
-            Sisa_Lebih_Target: m.sisaLebih,
-            Persen_Sisa_Lebih: +m.pctSisaLebih.toFixed(2)
-          };
-        });
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(padExport), 'Realisasi_PAD');
+        const padReport = buildPadReportRows();
+        const aoa = [
+          ['No', 'Jenis Pajak / Uraian PAD', 'Target (Rp)', 'Realisasi (Rp)', '%', 'Sisa / Lebih Target (Rp)', '% Sisa / Lebih Target'],
+          ...padReport.map(item => {
+            const m = item.metrics;
+            return [
+              item.no,
+              item.uraian,
+              m.target,
+              +m.realisasi.toFixed(2),
+              +m.pct.toFixed(2),
+              +m.sisaLebih.toFixed(2),
+              +m.pctSisaLebih.toFixed(2)
+            ];
+          })
+        ];
+        const wsPad = XLSX.utils.aoa_to_sheet(aoa);
+        wsPad['!cols'] = [
+          { wch: 6 },
+          { wch: 48 },
+          { wch: 20 },
+          { wch: 20 },
+          { wch: 10 },
+          { wch: 22 },
+          { wch: 16 }
+        ];
+        XLSX.utils.book_append_sheet(wb, wsPad, 'Realisasi_PAD');
       }
       XLSX.writeFile(wb, `Laporan_SITAGIH_${scope}_2026.xlsx`);
       showToast('File Excel (.xlsx) berhasil diunduh.');
@@ -4305,7 +4597,12 @@
       if (window.__SITAGIH_INIT_DONE__) return;
       window.__SITAGIH_INIT_DONE__ = true;
       loadLocalState();
+      applyCutoffDateUI(state.cutoffTanggal);
       applyAppLogo();
+      document.addEventListener('click', (ev) => {
+        const wrap = document.getElementById('cutoff-picker-wrap');
+        if (wrap && !wrap.contains(ev.target)) closeCutoffCalendar();
+      });
       if (typeof lucide !== 'undefined') lucide.createIcons();
     }
     if (document.readyState === 'loading') {
